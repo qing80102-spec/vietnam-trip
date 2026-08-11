@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#faf6ef">
+  <title>越南爱爱行 · 双人旅行工作台</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>">
+</head>
+<body>
+<div id="app">
+  <div class="app-shell">
+
+    <!-- ===== 顶部栏 ===== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">🏝️</div>
+        <div>
+          <div class="brand-title">越南爱爱行</div>
+          <div class="brand-sub">{{ meta.subtitle }}</div>
+        </div>
+      </div>
+      <div class="topbar-spacer"></div>
+
+      <!-- 当前用户切换 -->
+      <div class="user-switch" title="点击切换当前编辑人">
+        <span style="font-size:11px;color:var(--ink-muted);margin-right:2px;">我是</span>
+        <div v-for="m in meta.members" :key="m.id"
+             class="user-chip" :class="{active: meta.currentUser === m.id}"
+             @click="setCurrentUser(m.id)">
+          <span class="avatar">{{ m.avatar }}</span>
+          <span>{{ m.name }}</span>
+        </div>
+      </div>
+
+      <div class="save-pill" :title="syncConnected ? '已连接云端，两人实时同步' : (syncConfigured ? '正在连接云端…' : '仅本地保存（未配 Firebase）')">
+        <span class="dot" :style="{background: syncConnected ? '#3a5a40' : (syncConfigured ? '#e9b44c' : '#8a7560')}"></span>
+        <span>{{ syncConnected ? '☁ 已同步' : saveStatus }}</span>
+      </div>
+    </header>
+
+    <!-- ===== 导航 ===== -->
+    <nav class="nav-tabs">
+      <div v-for="t in tabs" :key="t.id" class="nav-tab"
+           :class="{active: tab === t.id}" @click="tab = t.id">
+        <span class="ico">{{ t.ico }}</span>
+        <span>{{ t.label }}</span>
+      </div>
+    </nav>
+
+    <!-- ===== 主内容 ===== -->
+    <main class="main">
+
+      <!-- ============ 1. 首页 / 总览 ============ -->
+      <section v-if="tab==='home'">
+        <div class="cover">
+          <div class="cover-sun"></div>
+          <div class="cover-palm"></div>
+          <h1>越南爱爱行 🌴</h1>
+          <div class="cover-sub">胡志明 · 富国岛 · 大叻 — 两个人一本手账</div>
+          <div class="cover-date">2026年9月30日 下班后出发（直飞胡志明）· 10月9日回到上海</div>
+          <div class="countdown">
+            <div class="countdown-cell"><div class="n">{{ cd.days }}</div><div class="u">天</div></div>
+            <div class="countdown-cell"><div class="n">{{ cd.hours }}</div><div class="u">时</div></div>
+            <div class="countdown-cell"><div class="n">{{ cd.minutes }}</div><div class="u">分</div></div>
+            <div class="countdown-cell"><div class="n">{{ cd.seconds }}</div><div class="u">秒</div></div>
+          </div>
+        </div>
+
+        <div class="grid grid-4" style="margin-bottom:14px;">
+          <div class="stat accent-sunset"><div class="num">{{ countdownText }}</div><div class="lbl">距离出发</div></div>
+          <div class="stat accent-sea"><div class="num">{{ progressPercent }}%</div><div class="lbl">筹备进度</div></div>
+          <div class="stat accent-pine"><div class="num">{{ todoCount }}</div><div class="lbl">待办事项</div></div>
+          <div class="stat"><div class="num">10</div><div class="lbl">天行程</div></div>
+        </div>
+
+        <div class="grid grid-2">
+          <!-- 负责人 -->
+          <div class="card">
+            <div class="card-title"><span class="ico">👫</span>两位旅行者<span class="right">
+              <button class="btn xs ghost" @click="inviteOpen=true">🔗 邀请</button>
+            </span></div>
+            <div v-for="m in meta.members" :key="m.id" style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);">
+              <div style="font-size:30px;">{{ m.avatar }}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600;">{{ m.name }} <span class="badge gray">{{ m.role }}</span></div>
+                <div style="font-size:12px;color:var(--ink-muted);margin-top:3px;">负责：{{ m.responsible.join(' · ') }}</div>
+              </div>
+            </div>
+            <div class="tip-box" style="margin-bottom:0;margin-top:10px;">
+              <b>协作说明：</b>顶部「我是」可切换当前编辑人。所有修改会自动保存并记录修改人/时间。本地演示版数据保存在本浏览器；接入云端后两位可在不同设备实时同步（见底部「同步」说明）。
+            </div>
+          </div>
+
+          <!-- 最近修改 -->
+          <div class="card">
+            <div class="card-title"><span class="ico">📝</span>最近更新</div>
+            <div v-if="state.changelog.length===0" class="empty"><span class="ico">📭</span>暂无记录</div>
+            <div v-for="log in state.changelog.slice(0,6)" :key="log.id" style="display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px;">
+              <div style="font-size:16px;">{{ actionEmoji(log.action) }}</div>
+              <div style="flex:1;">
+                <div><b>{{ log.userName }}</b> {{ log.action }}了 <span class="badge gray">{{ log.entity }}</span></div>
+                <div style="font-size:11px;color:var(--ink-muted);">{{ log.summary }}</div>
+              </div>
+              <div style="font-size:11px;color:var(--ink-muted);white-space:nowrap;">{{ relTime(log.time) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 进度详情 -->
+        <div class="card">
+          <div class="card-title"><span class="ico">📊</span>筹备进度</div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" :style="{width: progressPercent+'%'}"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-muted);margin-top:4px;">
+              <span>{{ doneCount }} / {{ totalCount }} 已完成</span>
+              <span>{{ todoCount }} 项待办</span>
+            </div>
+          </div>
+          <div class="grid grid-4" style="margin-top:10px;">
+            <div class="stat"><div class="num" style="font-size:1.3rem;color:var(--sea);">{{ bookedTransport }}/{{ state.transport.length }}</div><div class="lbl">交通已订</div></div>
+            <div class="stat"><div class="num" style="font-size:1.3rem;color:var(--sunset);">{{ bookedHotel }}/{{ state.hotels.length }}</div><div class="lbl">酒店已订</div></div>
+            <div class="stat"><div class="num" style="font-size:1.3rem;color:var(--pine);">{{ packedCount }}/{{ state.checklist.length }}</div><div class="lbl">行李已装箱</div></div>
+            <div class="stat"><div class="num" style="font-size:1.3rem;color:var(--gold);">{{ preDepDone }}/{{ state.preDeparture.length }}</div><div class="lbl">出发前核对</div></div>
+          </div>
+        </div>
+
+        <!-- 旅行愿望 -->
+        <div class="card">
+          <div class="card-title"><span class="ico">💫</span>这次旅行想实现什么<span class="right"><span style="font-size:11px;color:var(--ink-muted);">两人共同填写</span></span></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input v-model="newWish" placeholder="例如：在富国岛的海上日落里干一杯椰子🥥" @keyup.enter="addWish">
+            <button class="btn primary" @click="addWish">＋ 添加</button>
+          </div>
+          <div class="grid grid-2">
+            <div v-for="w in state.wishes" :key="w.id" class="list-item" style="margin-bottom:0;">
+              <div class="list-item-head">
+                <span style="font-size:18px;">💫</span>
+                <div class="list-item-name" style="font-size:14px;">{{ w.text }}</div>
+              </div>
+              <div class="list-item-sub">
+                <span class="avatar">{{ memberById(w.author)?.avatar }}</span> {{ memberById(w.author)?.name }} · {{ relTime(w.createdAt) }}
+                <span style="float:right;color:var(--danger);cursor:pointer;" @click="store.removeWish(w.id)">删除</span>
+              </div>
+            </div>
+          </div>
+          <div v-if="state.wishes.length===0" class="empty"><span class="ico">💫</span>还没有愿望，写下第一个吧</div>
+        </div>
+
+        <!-- 同步说明 -->
+        <div class="card">
+          <div class="card-title"><span class="ico">🔄</span>协作 & 同步</div>
+          <div class="tip-box pine">
+            <b>当前版本（本地可演示）：</b>所有数据通过浏览器 localStorage 自动保存（每 0.6 秒防抖），记录修改人/时间/变更摘要。两位使用者在<b>同一设备</b>上切换「我是」即可协作；点击右上「🔗 邀请」可生成房间标识。
+          </div>
+          <div class="tip-box gold">
+            <b>升级到真·双人实时同步：</b>代码已在 <code>store.js</code> 预留 <code>push()</code> / <code>pull()</code> / <code>invite()</code> 三个接口。接入 Firebase / Supabase / 自建 WebSocket 后，把邀请链接发给对方即可在不同设备实时协同。
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn" @click="inviteOpen=true">🔗 生成邀请链接</button>
+            <button class="btn" @click="exportData">⬇ 导出 JSON 备份</button>
+            <label class="btn" style="cursor:pointer;">⬆ 导入 JSON
+              <input type="file" accept=".json" style="display:none;" @change="importData">
+            </label>
+            <button class="btn ghost" @click="resetConfirm=true" style="color:var(--danger);">↺ 重置为示例数据</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. 每日行程 ============ -->
+      <section v-if="tab==='itinerary'">
+        <div class="card">
+          <div class="card-title">
+            <span class="ico">📅</span>每日行程 · 9月30日 – 10月9日
+            <span class="right">
+              <button class="btn sm" :class="{primary: dayView==='timeline'}" @click="dayView='timeline'">时间轴</button>
+              <button class="btn sm" :class="{primary: dayView==='calendar'}" @click="dayView='calendar'">日历</button>
+            </span>
+          </div>
+
+          <!-- 日期选择条（清爽卡片式，横向滚动） -->
+          <div class="day-strip">
+            <div v-for="d in dates" :key="d.date"
+                 class="day-card" :class="{active: selectedDate===d.date}"
+                 @click="selectedDate=d.date; dayView='timeline'">
+              <div class="dc-bar" :class="cityClass(d.city)"></div>
+              <div class="dc-num">{{ d.dayNum }}</div>
+              <div class="dc-week">{{ d.weekdayShort }}</div>
+              <div class="dc-emoji">{{ d.emoji }}</div>
+            </div>
+          </div>
+
+          <!-- 时间轴视图 -->
+          <div v-if="dayView==='timeline' && currentDay">
+            <!-- 清爽的当日头部 -->
+            <div class="day-header" :class="cityClass(currentDay.city)">
+              <div class="dh-emoji">{{ currentDay.emoji }}</div>
+              <div style="flex:1;">
+                <div class="dh-title">{{ currentDay.title }}</div>
+                <div class="dh-meta">{{ fmtDate(selectedDate) }} · {{ dayActivities.length }} 个活动 · {{ dayActivities.filter(x=>x.status==='done').length }} 已完成</div>
+                <!-- 当日进度小条 -->
+                <div class="day-progress">
+                  <div v-for="a in dayActivities" :key="a.id" class="seg" :class="{done:a.status==='done', confirmed:a.status==='confirmed'}"></div>
+                </div>
+              </div>
+              <button class="btn sm primary" @click="openActEditor(null)" style="align-self:flex-start;">＋ 活动</button>
+            </div>
+            <p style="color:var(--ink-soft);font-size:13px;margin:8px 0 4px;">{{ currentDay.note }}</p>
+
+            <!-- 当日提示（可折叠） -->
+            <div class="tip-box gold day-tip-collapse" @click="dayTipOpen=!dayTipOpen" style="display:flex;align-items:center;gap:6px;">
+              <span>🌤 {{ currentDay.weather.temp }} · {{ currentDay.weather.rain }}</span>
+              <span style="margin-left:auto;font-size:12px;color:var(--ink-muted);">{{ dayTipOpen?'收起 ▴':'展开 ⚠提示 ▾' }}</span>
+            </div>
+            <div v-if="dayTipOpen" class="day-tip-body">
+              <div class="tip-box" style="margin-top:4px;border-left-color:var(--gold);">💡 {{ currentDay.weather.tip }}</div>
+              <!-- 冲突检测 -->
+              <div v-for="c in dayConflicts" :key="c.id" class="tip-box danger">
+                <b>⚠ {{ c.type }}</b>：{{ c.msg }}
+              </div>
+            </div>
+
+            <!-- 活动列表（可拖拽） -->
+            <div style="font-size:12px;color:var(--ink-muted);margin:14px 0 8px;">↕ 拖动 ⠿ 调整顺序</div>
+            <div class="timeline" :id="'tl-'+selectedDate">
+              <div v-for="a in dayActivities" :key="a.id" class="tl-item" :class="'type-'+a.type+(a.status==='done'?' done':'')">
+                <div class="act-card" :class="{done:a.status==='done'}">
+                  <div class="act-head">
+                    <span class="drag-handle" :data-id="a.id">⠿</span>
+                    <span class="act-time">{{ a.start }}{{ a.end?(' – '+a.end):'' }}</span>
+                    <span class="act-title">{{ typeIcon(a.type) }} {{ a.title }}</span>
+                    <span v-if="a.status==='done'" class="badge pine">✓ 完成</span>
+                    <span v-else-if="a.status==='confirmed'" class="badge sea">已确认</span>
+                    <span v-else-if="a.booked" class="badge gold">已预订</span>
+                    <span v-else class="badge gray">待定</span>
+                  </div>
+                  <div class="act-body" v-if="a.location||a.transport||a.note||a.cost">
+                    <div v-if="a.flight" class="tip-box sunset" style="margin:6px 0;padding:7px 10px;">
+                      <b>✈ {{ a.flight.airline }} {{ a.flight.flightNo }}</b><br>
+                      <span style="font-size:11.5px;">{{ a.flight.from }} → {{ a.flight.to }} · 行李：{{ a.flight.baggage }}</span>
+                    </div>
+                    <div v-if="a.location">📍 {{ a.location }}</div>
+                    <div v-if="a.transport">🚗 {{ a.transport }}</div>
+                    <div v-if="a.cost!=null">💰 {{ a.cost }} {{ a.currency||'CNY' }}<span v-if="a.currency==='CNY'"> ≈ {{ store.cnyToVnd(a.cost).toLocaleString() }} VND</span></div>
+                    <div v-if="a.note">📝 {{ a.note }}</div>
+                    <div v-if="a.link"><a :href="a.link" target="_blank">🔗 预约链接</a></div>
+                  </div>
+                  <div class="act-actions">
+                    <button class="btn xs" @click="toggleActDone(a)">{{ a.status==='done'?'取消完成':'✓ 完成' }}</button>
+                    <button class="btn xs" @click="openActEditor(a)">✎ 编辑</button>
+                    <button class="btn xs" @click="copyAct(a)">⎘ 复制</button>
+                    <button class="btn xs" @click="openComments(a.id, a.title)">💬 {{ commentCount(a.id) }}</button>
+                    <button class="btn xs ghost" style="color:var(--danger);" @click="delAct(a)">🗑</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-if="dayActivities.length===0" class="empty"><span class="ico">🗒️</span>这天还没安排，点「＋ 活动」</div>
+
+            <!-- 当日打包建议（可折叠） -->
+            <div class="tip-box pine day-tip-collapse" @click="dayPackingOpen=!dayPackingOpen" style="margin-top:16px;display:flex;align-items:center;gap:6px;">
+              <span>🎒 今日带什么 / 注意什么</span>
+              <span style="margin-left:auto;font-size:12px;color:var(--ink-muted);">{{ dayPackingOpen?'收起 ▴':'展开 ▾' }}</span>
+            </div>
+            <div v-if="dayPackingOpen" class="grid grid-2" style="margin-top:6px;">
+              <div class="fact-card"><b>穿搭</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;">{{ dayTips.outfit }}</div></div>
+              <div class="fact-card"><b>必带</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;">{{ dayTips.carry }}</div></div>
+              <div class="fact-card"><b>注意</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;">{{ dayTips.notice }}</div></div>
+              <div class="fact-card"><b>天气待确认</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;">{{ dayTips.weatherTodo }}</div></div>
+            </div>
+          </div>
+
+          <!-- 日历视图 -->
+          <div v-if="dayView==='calendar'">
+            <div class="cal-grid">
+              <div v-for="d in dates" :key="d.date" class="cal-day"
+                   :class="{active: selectedDate===d.date}"
+                   @click="selectedDate=d.date; dayView='timeline'">
+                <div class="cal-day-head">
+                  <div class="city-bar" :class="cityClass(d.city)" style="margin:0 0 0 0;width:30px;display:inline-block;vertical-align:middle;"></div>
+                  <span class="cal-day-date">{{ d.short }} {{ d.weekday }}</span>
+                  <span style="font-size:14px;margin-left:auto;">{{ d.emoji }}</span>
+                </div>
+                <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">{{ d.title }}</div>
+                <div class="cal-day-acts">
+                  <div v-for="a in (state.itinerary[d.date]?.activities||[]).slice(0,4)" :key="a.id" class="mini">
+                    <span style="color:var(--ink-muted);width:38px;flex-shrink:0;">{{ a.start }}</span>
+                    <span>{{ typeIcon(a.type) }} {{ a.title.slice(0,16) }}</span>
+                  </div>
+                  <div v-if="(state.itinerary[d.date]?.activities||[]).length>4" style="font-size:11px;color:var(--ink-muted);">+{{ state.itinerary[d.date].activities.length-4 }} 更多</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. 互动地图 ============ -->
+      <section v-if="tab==='map'">
+        <div class="card">
+          <div class="card-title"><span class="ico">🗺️</span>互动地图</div>
+          <div class="filter-bar">
+            <span style="font-size:12px;color:var(--ink-muted);">城市：</span>
+            <div class="filter-pill" :class="{active: mapFilter.city==='all'}" @click="mapFilter.city='all'">全部</div>
+            <div class="filter-pill sea" :class="{active: mapFilter.city==='phuquoc'}" @click="mapFilter.city='phuquoc'">富国岛</div>
+            <div class="filter-pill sunset" :class="{active: mapFilter.city==='hcmc'}" @click="mapFilter.city='hcmc'">胡志明</div>
+            <div class="filter-pill pine" :class="{active: mapFilter.city==='dalat'}" @click="mapFilter.city='dalat'">大叻</div>
+            <span style="margin-left:8px;font-size:12px;color:var(--ink-muted);">类别：</span>
+            <div class="filter-pill" :class="{active: mapFilter.cat==='all'}" @click="mapFilter.cat='all'">全部</div>
+            <div class="filter-pill" :class="{active: mapFilter.cat==='hotel'}" @click="mapFilter.cat='hotel'">🏨酒店</div>
+            <div class="filter-pill" :class="{active: mapFilter.cat==='food'}" @click="mapFilter.cat='food'">🍴餐厅</div>
+            <div class="filter-pill" :class="{active: mapFilter.cat==='sight'}" @click="mapFilter.cat='sight'">📸景点</div>
+            <div class="filter-pill" :class="{active: mapFilter.cat==='transport'}" @click="mapFilter.cat='transport'">🚉交通</div>
+          </div>
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-legend">
+              <div class="row"><span class="dot" style="background:#e76f51;"></span>已确定</div>
+              <div class="row"><span class="dot" style="background:#e9b44c;"></span>备选</div>
+              <div class="row"><span class="dot" style="background:#1f7a8c;"></span>想去</div>
+              <div class="row"><span class="dot" style="background:#3a5a40;"></span>已完成</div>
+            </div>
+          </div>
+          <div class="tip-box" style="margin-top:10px;">
+            地图显示上海、富国岛、胡志明、大叻四地，以及所有已收录的酒店/餐厅/景点/机场。点击标记查看详情。底部图例对应状态色。每日动线为示意，实际请以导航为准。
+          </div>
+        </div>
+
+        <!-- 城市间动线 -->
+        <div class="card">
+          <div class="card-title"><span class="ico">🛣️</span>城市间大致动线</div>
+          <div class="grid grid-4" style="text-align:center;">
+            <div><div style="font-size:24px;">🏙️</div><b>上海</b><div style="font-size:11px;color:var(--ink-muted);">PVG 出发</div></div>
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--sunset);">✈️→<div style="font-size:11px;color:var(--ink-muted);margin-left:4px;">直飞 5h</div></div>
+            <div><div style="font-size:24px;">🏝️</div><b>富国岛</b><div style="font-size:11px;color:var(--ink-muted);">3 天</div></div>
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--ink-muted);">—</div>
+          </div>
+          <div class="grid grid-4" style="text-align:center;margin-top:6px;">
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--sunset);">✈️→<div style="font-size:11px;color:var(--ink-muted);margin-left:4px;">1h</div></div>
+            <div><div style="font-size:24px;">🌆</div><b>胡志明</b><div style="font-size:11px;color:var(--ink-muted);">2 天</div></div>
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--sunset);">✈️→<div style="font-size:11px;color:var(--ink-muted);margin-left:4px;">50min + 山路</div></div>
+            <div><div style="font-size:24px;">⛰️</div><b>大叻</b><div style="font-size:11px;color:var(--ink-muted);">3 天</div></div>
+          </div>
+          <div class="grid grid-4" style="text-align:center;margin-top:6px;">
+            <div></div><div></div>
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--sunset);">↩ 经胡志明</div>
+            <div style="display:flex;align-items:center;justify-content:center;color:var(--ink-muted);">→ 上海</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. 收藏夹（酒店/餐厅/景点） ============ -->
+      <section v-if="tab==='library'">
+        <div class="card">
+          <div class="card-title"><span class="ico">📚</span>酒店 · 餐厅 · 景点收藏夹</div>
+          <div class="filter-bar">
+            <div class="filter-pill" :class="{active: libTab==='hotel'}" @click="libTab='hotel'">🏨 酒店</div>
+            <div class="filter-pill" :class="{active: libTab==='restaurant'}" @click="libTab='restaurant'">🍴 餐厅</div>
+            <div class="filter-pill" :class="{active: libTab==='attraction'}" @click="libTab='attraction'">📸 景点</div>
+            <span style="margin-left:auto;font-size:12px;color:var(--ink-muted);">城市：</span>
+            <div class="filter-pill" :class="{active: libCity==='all'}" @click="libCity='all'">全部</div>
+            <div class="filter-pill sea" :class="{active: libCity==='phuquoc'}" @click="libCity='phuquoc'">富国岛</div>
+            <div class="filter-pill sunset" :class="{active: libCity==='hcmc'}" @click="libCity='hcmc'">胡志明</div>
+            <div class="filter-pill pine" :class="{active: libCity==='dalat'}" @click="libCity='dalat'">大叻</div>
+          </div>
+          <div class="filter-bar" v-if="libTab==='attraction'">
+            <span style="font-size:12px;color:var(--ink-muted);">主题：</span>
+            <div class="filter-pill" :class="{active: libTheme==='all'}" @click="libTheme='all'">全部</div>
+            <div class="filter-pill" v-for="th in ['必去','海滩','日落','乐园','出海','历史建筑','博物馆','怪诞建筑','复古','禅院/缆车','瀑布','山顶日出/日落']" :key="th"
+                 :class="{active: libTheme===th}" @click="libTheme=th">{{ th }}</div>
+            <span style="margin-left:8px;font-size:12px;color:var(--ink-muted);">场景：</span>
+            <div class="filter-pill" v-for="sc in ['下雨天','夜晚','约会感','性价比高']" :key="sc"
+                 :class="{active: libScene===sc}" @click="libScene = libScene===sc?'all':sc">{{ sc }}</div>
+          </div>
+
+          <div style="margin:10px 0;">
+            <button class="btn sm primary" @click="openLibEditor(libTab)">＋ 新增{{ libTabCn }}</button>
+          </div>
+
+          <!-- 酒店列表 -->
+          <template v-if="libTab==='hotel'">
+            <div v-for="h in filteredHotels" :key="h.id" class="list-item">
+              <div class="list-item-head">
+                <span style="font-size:22px;">🏨</span>
+                <div style="flex:1;">
+                  <div class="list-item-name">{{ h.name }} <span class="city-chip" :class="cityClass(h.city)">{{ cityName(h.city) }}</span></div>
+                  <div class="list-item-sub">
+                    {{ h.dates }} · {{ h.roomType }} · {{ h.price }} {{ h.currency }}
+                    <span v-if="h.breakfast">· {{ h.breakfast }}</span>
+                    <span v-if="h.booked" class="badge gold" style="margin-left:4px;">已订</span>
+                  </div>
+                  <div v-if="h.review" class="list-item-sub">{{ h.review }}</div>
+                  <div class="list-item-sub" v-if="h.cancel||h.checkIn">⏰ 入住{{ h.checkIn||'14:00' }} / 退房{{ h.checkOut||'12:00' }} · 取消：{{ h.cancel }}</div>
+                  <div class="rating-stars" v-if="h.rating">{{ ratingStars(h.rating) }}</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+                <button class="btn xs" @click="h.booked ? store.update('hotels', h.id, {booked:false}, '取消已订') : store.update('hotels', h.id, {booked:true}, '标记已订')">{{ h.booked?'取消已订':'标记已订' }}</button>
+                <button class="btn xs" @click="openLibEditor('hotel', h)">✎ 编辑</button>
+                <button class="btn xs" @click="openComments(h.id, h.name)">💬 {{ commentCount(h.id) }}</button>
+                <button class="btn xs ghost" style="color:var(--danger);" @click="store.remove('hotels', h.id)">🗑</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 餐厅列表 -->
+          <template v-if="libTab==='restaurant'">
+            <div v-for="r in filteredRestaurants" :key="r.id" class="list-item">
+              <div class="list-item-head">
+                <span style="font-size:22px;">🍴</span>
+                <div style="flex:1;">
+                  <div class="list-item-name">{{ r.name }} <span class="city-chip" :class="cityClass(r.city)">{{ cityName(r.city) }}</span></div>
+                  <div class="list-item-sub">{{ r.cuisine }} · {{ r.meal }} · 人均 {{ r.price }} {{ r.currency||'CNY' }}<span v-if="r.reservation==='建议预约'" class="badge gold" style="margin-left:4px;">建议预约</span></div>
+                  <div class="list-item-sub" v-if="r.mustOrder">必点：{{ r.mustOrder }}</div>
+                  <div class="list-item-sub" v-if="r.hours">营业：{{ r.hours }}</div>
+                  <div class="list-item-sub" v-if="r.reason">💡 {{ r.reason }}</div>
+                  <div class="rating-stars" v-if="r.rating">{{ ratingStars(r.rating) }}</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+                <button class="btn xs" @click="openLibEditor('restaurant', r)">✎ 编辑</button>
+                <button class="btn xs" @click="openComments(r.id, r.name)">💬 {{ commentCount(r.id) }}</button>
+                <button class="btn xs ghost" style="color:var(--danger);" @click="store.remove('restaurants', r.id)">🗑</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 景点列表（含投票） -->
+          <template v-if="libTab==='attraction'">
+            <div v-for="a in filteredAttractions" :key="a.id" class="list-item">
+              <div class="list-item-head">
+                <span style="font-size:22px;">📸</span>
+                <div style="flex:1;">
+                  <div class="list-item-name">
+                    {{ a.name }}
+                    <span class="city-chip" :class="cityClass(a.city)">{{ cityName(a.city) }}</span>
+                    <span class="tag">{{ a.category }}</span>
+                  </div>
+                  <div class="list-item-sub">
+                    最佳时段：{{ a.bestTime }} · 预计 {{ a.duration }}
+                    <span v-if="a.ticket">· 门票 {{ a.ticket }} {{ a.currency||'CNY' }}</span>
+                  </div>
+                  <div class="list-item-sub" v-if="a.photoTip">📷 拍照建议：{{ a.photoTip }}</div>
+                  <div class="list-item-sub" v-if="a.rainAlt">🌧 雨天替代：{{ a.rainAlt }}</div>
+                  <div class="list-item-sub" v-if="a.note">💡 {{ a.note }}</div>
+                  <div class="rating-stars" v-if="a.rating">{{ ratingStars(a.rating) }}</div>
+                </div>
+              </div>
+              <!-- 投票 -->
+              <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--ink-muted);">两人投票：</span>
+                <div class="vote-row">
+                  <button class="vote-btn want" :class="{active: voteOf(a.id, 'a')==='want'}" @click="store.setVote(a.id,'want')">想去</button>
+                  <button class="vote-btn meh" :class="{active: voteOf(a.id, 'a')==='meh'}" @click="store.setVote(a.id,'meh')">一般</button>
+                  <button class="vote-btn no" :class="{active: voteOf(a.id, 'a')==='no'}" @click="store.setVote(a.id,'no')">不去</button>
+                </div>
+                <span v-if="voteSummary(a.id)" class="badge" :class="voteSummaryBadge(a.id)">{{ voteSummary(a.id) }}</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+                <button class="btn xs" @click="openLibEditor('attraction', a)">✎ 编辑</button>
+                <button class="btn xs" @click="openComments(a.id, a.name)">💬 {{ commentCount(a.id) }}</button>
+                <button class="btn xs ghost" style="color:var(--danger);" @click="store.remove('attractions', a.id)">🗑</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ============ 5. 交通与预订中心 ============ -->
+      <section v-if="tab==='transport'">
+        <div class="card">
+          <div class="card-title"><span class="ico">🎫</span>交通与预订中心</div>
+
+          <!-- 提醒 -->
+          <div v-if="unbookedCount>0" class="tip-box danger">
+            <b>🔔 还有 {{ unbookedCount }} 项未预订！</b>
+            <div v-for="t in state.transport.filter(x=>!x.booked)" :key="t.id" style="font-size:12.5px;margin-top:3px;">
+              · {{ t.title }} <span v-if="t.deadline" style="color:var(--ink-muted);">（{{ t.deadline }}）</span>
+            </div>
+          </div>
+          <div v-if="deadlineSoon.length" class="tip-box gold">
+            <b>⏰ 临近截止：</b>
+            <span v-for="t in deadlineSoon" :key="t.id">{{ t.title }}；</span>
+          </div>
+
+          <!-- 城市间交通比较 -->
+          <h3 style="margin-top:14px;">✈️ 城市间交通方案对比</h3>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>路段</th><th>推荐方案</th><th>备选</th><th>建议预留</th><th>风险</th></tr></thead>
+              <tbody>
+                <tr><td><b>上海→胡志明</b><br>9/30</td><td>直飞 ~4.5h（东航/南航）</td><td>经香港/广州转机（更便宜 +2~3h）</td><td>提前 3h 到 PVG</td><td>国庆旺季票价高、班次紧</td></tr>
+                <tr><td><b>胡志明→富国岛</b><br>10/2</td><td>廉航 ~1h（越捷/VJ）</td><td>越南航空含行李</td><td>1.5h 到机场</td><td>廉航行李额度易超</td></tr>
+                <tr><td><b>富国岛→大叻</b><br>10/5</td><td>经胡志明中转（PQC→SGN→DLI）</td><td>无直飞；或飞胡志明转卧铺大巴</td><td>中转 ≥2.5h</td><td>非联程需重新办登机</td></tr>
+                <tr><td><b>大叻→胡志明→上海</b><br>10/9</td><td>上午飞胡志明，下午飞上海</td><td>经香港/广州/昆明转机</td><td>中转 ≥3h</td><td>国庆返程紧俏</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:16px;">📋 所有预订项</h3>
+          <div style="margin:8px 0;"><button class="btn sm primary" @click="openTransportEditor(null)">＋ 新增预订项</button></div>
+          <div v-for="t in state.transport" :key="t.id" class="list-item">
+            <div class="list-item-head">
+              <span style="font-size:22px;">{{ transportIcon(t.type) }}</span>
+              <div style="flex:1;">
+                <div class="list-item-name">
+                  {{ t.title }}
+                  <span v-if="t.booked" class="badge pine">已订</span>
+                  <span v-else class="badge danger">还没订</span>
+                </div>
+                <div class="list-item-sub" v-if="t.date">{{ t.date }} · {{ t.platform }}</div>
+                <div class="list-item-sub" v-if="t.confirmNo">确认号：<code>{{ t.confirmNo }}</code></div>
+                <div class="list-item-sub" v-if="t.amount!=null">💰 {{ t.amount }} {{ t.currency||'CNY' }}<span v-if="t.currency==='CNY'"> ≈ {{ store.cnyToVnd(t.amount).toLocaleString() }} VND</span></div>
+                <div class="list-item-sub" v-if="t.baggage">🧳 {{ t.baggage }}</div>
+                <div class="list-item-sub" v-if="t.deadline">⏰ 截止：{{ t.deadline }}</div>
+                <div class="list-item-sub" v-if="t.cancelRule">取消规则：{{ t.cancelRule }}</div>
+                <div class="list-item-sub" v-if="t.voucherLink"><a :href="t.voucherLink" target="_blank">🔗 电子凭证</a></div>
+                <div class="tip-box sunset" style="margin-top:6px;" v-if="t.recommendation"><b>推荐：</b>{{ t.recommendation }}</div>
+                <div class="tip-box danger" style="margin-top:4px;" v-if="t.risk"><b>⚠ 风险：</b>{{ t.risk }}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+              <span style="font-size:11px;color:var(--ink-muted);align-self:center;">负责人：</span>
+              <select v-model="t.owner" @change="store.update('transport', t.id, {owner:t.owner}, '改负责人')" style="width:auto;padding:3px 8px;font-size:12px;">
+                <option v-for="m in meta.members" :key="m.id" :value="m.id">{{ m.avatar }} {{ m.name }}</option>
+              </select>
+              <button class="btn xs" @click="t.booked?store.update('transport',t.id,{booked:false},'取消已订'):store.update('transport',t.id,{booked:true},'标记已订')">{{ t.booked?'取消已订':'标记已订' }}</button>
+              <button class="btn xs" @click="openTransportEditor(t)">✎ 编辑</button>
+              <button class="btn xs" @click="openComments(t.id, t.title)">💬 {{ commentCount(t.id) }}</button>
+              <button class="btn xs ghost" style="color:var(--danger);" @click="store.remove('transport', t.id)">🗑</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6. 行李与清单 ============ -->
+      <section v-if="tab==='checklist'">
+        <div class="card">
+          <div class="card-title"><span class="ico">🎒</span>行李与出行清单</div>
+          <div class="filter-bar">
+            <div class="filter-pill" v-for="(s,i) in checklistSections" :key="s.key"
+                 :class="{active: checklistSection===s.key}" @click="checklistSection=s.key">
+              {{ s.icon }} {{ s.label }} <span style="opacity:.7;">({{ sectionDone(s.key) }}/{{ sectionCount(s.key) }})</span>
+            </div>
+          </div>
+
+          <div style="margin:8px 0;"><button class="btn sm primary" @click="openChecklistEditor(null)">＋ 新增物品</button></div>
+
+          <div v-for="c in filteredChecklist" :key="c.id" class="checkrow" :class="{checked: c.packed}">
+            <input type="checkbox" :checked="c.packed" @change="store.update('checklist', c.id, {packed: !c.packed}, c.name+' 装箱')">
+            <div class="ck-body">
+              <div class="ck-name">{{ c.name }} <span style="font-size:11px;color:var(--ink-muted);">×{{ c.qty }}{{ c.unit }}</span></div>
+              <div class="ck-meta">
+                <span v-if="c.bag">📦 {{ c.bag }}</span>
+                <span v-if="c.owner">· 👤 {{ memberById(c.owner)?.name }}</span>
+                <span v-if="c.bought" class="badge pine" style="margin-left:4px;">已购</span>
+                <span v-if="c.note">· {{ c.note }}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:3px;flex-shrink:0;">
+              <button class="btn xs" @click="openChecklistEditor(c)">✎</button>
+              <button class="btn xs ghost" style="color:var(--danger);" @click="store.remove('checklist', c.id)">🗑</button>
+            </div>
+          </div>
+
+          <hr class="divider" style="margin:18px 0;">
+          <h3>🛂 出发前核对清单</h3>
+          <div class="filter-bar">
+            <div class="filter-pill" v-for="g in preDepGroups" :key="g" :class="{active: preDepFilter===g}" @click="preDepFilter=g">{{ g }}</div>
+            <div class="filter-pill" :class="{active: preDepFilter==='all'}" @click="preDepFilter='all'">全部</div>
+          </div>
+          <div v-for="p in filteredPreDep" :key="p.id" class="checkrow" :class="{checked: p.status}">
+            <input type="checkbox" :checked="p.status" @change="store.update('preDeparture', p.id, {status: !p.status}, p.item)">
+            <div class="ck-body">
+              <div class="ck-name">[{{ p.group }}] {{ p.item }}</div>
+              <div class="ck-meta"><span v-if="p.owner">👤 {{ memberById(p.owner)?.name }}</span><span v-if="p.note"> · {{ p.note }}</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 8. 攻略 ============ -->
+      <section v-if="tab==='guide'">
+        <div class="card">
+          <div class="card-title"><span class="ico">📖</span>全方位旅行攻略</div>
+          <div class="tip-box danger">
+            <b>⚠ 重要说明：</b>以下攻略基于<b>公开资料整理</b>，所有会变化的信息（航班、签证、价格、营业时间、天气）旁均标注了「更新时间」和「来源」或「待核实」。出发前请到官网/OTA 重新核实，不要把示例当成确定事实。
+          </div>
+
+          <div class="filter-bar" style="margin-top:10px;">
+            <div class="filter-pill" :class="{active: guideSection==='overview'}" @click="guideSection='overview'">🌍 出发前总览</div>
+            <div class="filter-pill sea" :class="{active: guideSection==='phuquoc'}" @click="guideSection='phuquoc'">🏝️ 富国岛</div>
+            <div class="filter-pill sunset" :class="{active: guideSection==='hcmc'}" @click="guideSection='hcmc'">🌆 胡志明</div>
+            <div class="filter-pill pine" :class="{active: guideSection==='dalat'}" @click="guideSection='dalat'">⛰️ 大叻</div>
+          </div>
+
+          <!-- 总览 -->
+          <div v-if="guideSection==='overview'">
+            <h3>🌡️ 10 月初三地天气</h3>
+            <div class="fact-card">
+              <b>富国岛（10 月）</b>：26~31℃，雨季尾声，午后短阵雨。<span class="badge gray">穿夏装 + 雨具</span>
+              <div class="src">📅 更新 2026-08 · 来源：天气历史均值（如 WeatherSpark）· <span class="unverified">出发前 3 天再查实时</span></div>
+            </div>
+            <div class="fact-card">
+              <b>胡志明（10 月）</b>：25~32℃，雨季末期，午后雷阵雨常见。<span class="badge gray">夏装 + 折叠伞</span>
+              <div class="src">📅 更新 2026-08 · 来源：天气历史均值 · <span class="unverified">实时待查</span></div>
+            </div>
+            <div class="fact-card">
+              <b>大叻（10 月）</b>：14~22℃，山区凉爽，早晚温差大，午后阵雨。<span class="badge gold">必带薄外套/卫衣</span>
+              <div class="src">📅 更新 2026-08 · 来源：天气历史均值 · <span class="unverified">山区天气多变，实时待查</span></div>
+            </div>
+
+            <h3>🛂 出发前 · 上海</h3>
+            <div class="fact-card"><b>护照</b>：有效期需 ≥6 个月（至 2027-04-30 之后）。
+              <div class="src">📅 来源：各国入境通用要求 · <span class="unverified">以入境时实际查验为准</span></div>
+            </div>
+            <div class="fact-card"><b>签证</b>：越南对中国公民需签证。可选电子签 e-visa（90 天多次，官网申请，约 25-50 USD<span class="unverified">待核实</span>）或落地签（需提前批文）。
+              <div class="src">📅 来源：越南移民局官网 evisa.xuatnhapcanh.gov.vn · <span class="unverified">费用/政策可能调整，以官网为准</span></div>
+            </div>
+            <div class="fact-card"><b>通信</b>：建议出发前买越南电话卡（Viettel/Vinaphone 信号较好），或开国际漫游。富国岛部分区域信号弱。
+              <div class="src">📅 来源：公开攻略整理 · <span class="unverified">套餐价格实时待查</span></div>
+            </div>
+            <div class="fact-card"><b>现金与支付</b>：越南盾（VND），现金为王（小摊/夜市）。带美元到当地换 VND 汇率较好；银联卡部分 ATM 可取现（有手续费<span class="unverified">待核实</span>）。
+              <div class="src">📅 更新 2026-08 · 来源：公开攻略 · <span class="unverified">汇率/手续费以银行为准</span></div>
+            </div>
+            <div class="fact-card"><b>插座</b>：越南 220V，A/C 型（双圆孔或双扁孔）。建议带万能转换头。
+              <div class="src">📅 来源：公开资料</div>
+            </div>
+            <div class="fact-card"><b>叫车</b>：Grab（东南亚滴滴）覆盖胡志明/大叻，可现金支付。富国岛多用酒店接驳或 Grab。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+            <div class="fact-card"><b>语言</b>：越南语为主，旅游区英语/简单中文可通。建议学几句：Xin chào（你好）、Cảm ơn（谢谢）、Bao nhiêu tiền（多少钱）。
+              <div class="src">📅 来源：公开资料</div>
+            </div>
+            <div class="fact-card"><b>安全</b>：飞车抢包（胡志明）历史上较多，背包前置；夜间避开偏僻巷弄；只用正规 Grab；不喝来路不明饮料。
+              <div class="src">📅 来源：各国外交部旅行提醒 · <span class="unverified">出行前查最新提醒</span></div>
+            </div>
+            <div class="fact-card"><b>防骗</b>：出租车 insist 用 meter 或直接 Grab；海鲜称重注意；找零当面点清（越南盾面额大容易看错零）。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+            <div class="fact-card"><b>紧急医疗 & 保险</b>：建议买含医疗（≥30 万保额<span class="unverified">建议值</span>）的境外险。胡志明有国际医院（如 FV Hospital）；保留好单据理赔。
+              <div class="src">📅 来源：保险公司产品页 · <span class="unverified">保额/条款以实际保单为准</span></div>
+            </div>
+          </div>
+
+          <!-- 富国岛 -->
+          <div v-if="guideSection==='phuquoc'">
+            <div class="city-bar phuquoc"></div>
+            <h3>🏝️ 富国岛 · 海岛节奏</h3>
+            <p style="color:var(--ink-soft);">富国岛是越南最大岛屿，以长滩、日落、海鲜、缆车闻名。节奏放慢，主打发呆+出海。</p>
+
+            <div class="fact-card"><b>海滩/浮潜/日落</b>：长滩 Bãi Dài（酒店集中、日落方向）、星沙滩 Bãi Sao（白沙滩，最美的之一）、Ong Lang（安静）。浮潜以南岛 An Thoi 群岛最佳（水清珊瑚多）。
+              <div class="src">📅 来源：公开攻略整理 · <span class="unverified">浮潜水质随季节变化，出发前查</span></div>
+            </div>
+            <div class="fact-card"><b>北中南岛取舍</b>：北部（VinWonders 乐园 + 跨海缆车 + 机场）、中部（Duong Dong 镇 + 夜市 + Dinh Cau 灯塔）、南部（An Thoi 出海跳岛）。我们住中部/长滩，南北各一日游。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+            <div class="fact-card"><b>雨天安排</b>：VinWonders 室内乐园、Spa、咖啡馆、夜市美食，雨天友好。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+            <div class="fact-card"><b>交通</b>：岛大点分散，建议租摩托（有经验者）或包车/Grab。酒店通常有免费机场接驳。
+              <div class="src">📅 来源：公开攻略 · <span class="unverified">租摩托需国际驾照，注意保险条款</span></div>
+            </div>
+
+            <h3>💞 情侣体验推荐</h3>
+            <div class="tip-box pine">日落帆船 / 私人海滩晚餐 / 双人 Spa / 海上星空夜泳 / 跨海缆车看落日</div>
+
+            <h3>📷 拍照建议</h3>
+            <div class="tip-box">Dinh Cau 灯塔日落剪影、星沙滩白沙滩人像、缆车俯视跨海、夜市烟火气</div>
+
+            <h3>⚠ 避坑</h3>
+            <div class="tip-box danger">① 出海看天气，风浪大会取消；② 海鲜称重注意；③ 雨季午后阵雨别安排户外硬行程；④ 廉航行李额度提前买。</div>
+
+            <h3>🍜 本地特色必吃</h3>
+            <div class="tip-box gold">海鲜代加工、越南粉 phở、Bún quậy（搅搅粉，富国岛特色）、鱼露（富国岛特产）、椰子冻</div>
+
+            <h3>🚫 不建议硬塞</h3>
+            <div class="tip-box">如果只有 3 天，别同时挤「乐园 + 出海 + 全岛环游」，会非常累。每天一个主活动即可。</div>
+          </div>
+
+          <!-- 胡志明 -->
+          <div v-if="guideSection==='hcmc'">
+            <div class="city-bar hcmc"></div>
+            <h3>🌆 胡志明 · 2 天城市路线</h3>
+            <p style="color:var(--ink-soft);">越南最大城市，殖民建筑 + 咖啡文化 + 美食 + 夜生活的混合体。节奏快、摩托多。</p>
+
+            <div class="fact-card"><b>Day 1（建议）</b>：红教堂 → 中央邮局 → 歌剧院 → 咖啡公寓 → 统一宫 → 战争遗迹博物馆 → Ben Thanh 夜市。
+              <div class="src">📅 来源：公开攻略整理 · <span class="unverified">红教堂 2023 起修缮，外观可能围挡，行前查</span></div>
+            </div>
+            <div class="fact-card"><b>咖啡馆文化</b>：滴漏咖啡、蛋咖啡、椰子咖啡。推荐 Cafe Apartment（一栋楼几十家）、Cafe Runam（连锁）、各种小巷咖啡。
+              <div class="src">📅 来源：公开攻略 · <span class="unverified">营业时间实时查 Google Maps</span></div>
+            </div>
+            <div class="fact-card"><b>历史建筑</b>：西贡圣母大教堂（红教堂）、中央邮局（埃菲尔设计）、统一宫、市政剧院、战争遗迹博物馆。
+              <div class="src">📅 来源：公开资料 · <span class="unverified">门票/开放时间实时查</span></div>
+            </div>
+            <div class="fact-card"><b>夜生活</b>：Bui Vien 步行街（背包客区，热闹）、Bitexco 金融塔 Skydeck 看夜景、各种 rooftop bar。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+            <div class="fact-card"><b>交通堵塞 & 安全</b>：摩托海，过马路别犹豫匀速走；飞车抢包历史上多，背包前置；夜间避开偏僻；只用 Grab。
+              <div class="src">📅 来源：各国外交部旅行提醒 · <span class="unverified">行前查最新</span></div>
+            </div>
+
+            <h3>💞 情侣体验</h3>
+            <div class="tip-box pine">咖啡公寓靠窗喝滴漏、rooftop 看城市灯火、夜市手牵手觅食、统一宫拍复古照</div>
+            <h3>📷 拍照建议</h3>
+            <div class="tip-box">邮局拱顶、红教堂（如开放）、咖啡公寓楼梯、Bitexco 日落</div>
+            <h3>⚠ 避坑</h3>
+            <div class="tip-box danger">① 别在景点门口被「热心人」带去喝咖啡（宰客）；② 出租车坚持 meter 或用 Grab；③ 保管手机；④ 战争遗迹馆内容沉重，预留情绪。</div>
+            <h3>🍜 必吃</h3>
+            <div class="tip-box gold">Banh Mi 法棍、phở 越南粉、bún bò Huế 顺化牛肉粉、春卷、滴漏/蛋咖啡</div>
+            <h3>🚫 不建议</h3>
+            <div class="tip-box">2 天别想刷完所有博物馆，挑 1-2 个最想去的；雨季午后雷阵雨大，户外活动留上午。</div>
+          </div>
+
+          <!-- 大叻 -->
+          <div v-if="guideSection==='dalat'">
+            <div class="city-bar dalat"></div>
+            <h3>⛰️ 大叻 · 3 天慢旅行</h3>
+            <p style="color:var(--ink-soft);">越南山区小城，法国人开发的避暑胜地。松林、湖泊、花园、法式别墅、咖啡。节奏最慢的一站。</p>
+
+            <div class="fact-card"><b>Day 1（建议）</b>：抵达 → 春香湖散步 → 大叻夜市 + 大叻披萨 bánh tráng nướng。
+              <div class="src">📅 来源：公开攻略整理</div>
+            </div>
+            <div class="fact-card"><b>Day 2（建议）</b>：疯狂屋 → 大叻火车站（乘短途火车到 Trai Mat）→ 保大夏宫 → 玛丽修道院（粉红教堂黄昏）。
+              <div class="src">📅 来源：公开攻略 · <span class="unverified">火车班次实时查</span></div>
+            </div>
+            <div class="fact-card"><b>Day 3（建议）</b>：竹林禅院 + 凤凰山缆车 → Datanla 瀑布（过山车滑道）→ Langbiang 山顶日落（备选）。
+              <div class="src">📅 来源：公开攻略 · <span class="unverified">缆车雾大停运，备替代</span></div>
+            </div>
+            <div class="fact-card"><b>咖啡 / 山景 / 花园</b>：大叻是越南咖啡重要产区，山景咖啡馆多（如 Mai Vino、La Viet）。花园有 Big Rose Garden、Trai Mat 花园。火车站、缆车都是复古体验。
+              <div class="src">📅 来源：公开攻略 · <span class="unverified">店铺营业实时查</span></div>
+            </div>
+            <div class="fact-card"><b>早晚温差 & 山路</b>：14~22℃，早晚凉需外套；联庆机场到市区 35km 山路约 40min，易晕车。
+              <div class="src">📅 来源：公开资料</div>
+            </div>
+            <div class="fact-card"><b>雨天备选</b>：咖啡馆泡一下、疯狂屋（雨中更有氛围）、室内餐厅、夜市。
+              <div class="src">📅 来源：公开攻略</div>
+            </div>
+
+            <h3>💞 情侣体验</h3>
+            <div class="tip-box pine">山景咖啡馆发呆、缆车俯瞰松林、火车站拍复古情侣照、夜市吃大叻披萨、热红酒</div>
+            <h3>📷 拍照建议</h3>
+            <div class="tip-box">疯狂屋错落楼梯、粉红教堂黄昏、火车站站台、缆车俯视、Langbiang 云海</div>
+            <h3>⚠ 避坑</h3>
+            <div class="tip-box danger">① 山路晕车提前吃药；② 缆车雾大可能停运，留备选；③ 早晚温差大别只带夏装；④ 雨季午后阵雨。</div>
+            <h3>🍜 必吃</h3>
+            <div class="tip-box gold">大叻披萨 bánh tráng nướng、大叻火锅 lẩu、烤玉米米线、酸奶、草莓甜品、热红酒（大叻特色）</div>
+            <h3>🚫 不建议</h3>
+            <div class="tip-box">大叻节奏本就是「慢」，别把 3 天塞满打卡点；至少留半天纯泡咖啡馆。</div>
+          </div>
+
+          <hr class="divider">
+          <div class="tip-box pine">
+            <b>如何区分「已核实推荐」「适合我们但待决定」「待查证」：</b>
+            <ul style="margin:5px 0;padding-left:20px;">
+              <li><b>已核实推荐</b>：来源明确、近期更新、多个公开来源一致的内容（如「越南需签证」「Grab 可用」）。</li>
+              <li><b>适合我们但待决定</b>：备选景点/餐厅，已收录但需两人投票确认（见「收藏夹」）。</li>
+              <li><b>待查证信息</b>：标 <span class="unverified">红色待核实</span> 的项目（航班号、价格、营业时间、天气），出发前必须到官网/OTA 重新核实。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 9. 紧急与离线 ============ -->
+      <section v-if="tab==='emergency'">
+        <div class="card no-print">
+          <div class="tip-box">
+            📱 此页设计为手机快速查看。所有内容可<b>打印</b>或<b>保存为 PDF</b>（按 Ctrl/Cmd+P）随身携带，离线可用。
+            <button class="btn xs primary" style="margin-left:8px;" onclick="window.print()">🖨 打印 / 保存 PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico">🆘</span>紧急联系</div>
+          <div class="grid grid-2">
+            <div class="fact-card"><b>越南报警</b>：<code>113</code><div class="list-item-sub">警察</div></div>
+            <div class="fact-card"><b>越南急救</b>：<code>115</code><div class="list-item-sub">医疗</div></div>
+            <div class="fact-card"><b>越南火警</b>：<code>114</code></div>
+            <div class="fact-card"><b>中国驻越大使馆领事保护</b>：<code>+84-24-39330000</code><div class="src">📅 来源：中国外交部领事司 · <span class="unverified">行前查最新</span></div></div>
+            <div class="fact-card"><b>中国驻胡志明总领馆</b>：<code>+84-28-38292459</code><div class="src">📅 来源：中国外交部 · <span class="unverified">行前查</span></div></div>
+            <div class="fact-card"><b>中国外交部全球领保</b>：<code>+86-10-12308</code> / <code>+86-10-65612308</code></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico">📞</span>私人紧急联系人<button class="btn xs right" @click="openContactEditor(null)">＋ 添加</button></div>
+          <div v-for="c in state.emergencyContacts || []" :key="c.id" class="checkrow">
+            <div class="ck-body">
+              <div class="ck-name">{{ c.name }} <span class="badge gray">{{ c.relation }}</span></div>
+              <div class="ck-meta"><a :href="'tel:'+c.phone">📞 {{ c.phone }}</a></div>
+            </div>
+            <button class="btn xs ghost" style="color:var(--danger);" @click="removeContact(c.id)">🗑</button>
+          </div>
+          <div v-if="!(state.emergencyContacts||[]).length" class="empty"><span class="ico">👤</span>添加家人/朋友作为紧急联系人</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico">🛂</span>关键信息速查</div>
+          <div class="fact-card"><b>护照号</b>：<code>{{ state.emergencyInfo?.passportNo || '（待填写）' }}</code> <button class="btn xs" @click="openInfoEditor">编辑</button>
+            <div class="list-item-sub">有效期：{{ state.emergencyInfo?.passportExp || '待填写' }} · 签发地：{{ state.emergencyInfo?.passportIssue || '待填写' }}</div></div>
+          <div class="fact-card"><b>保险</b>：{{ state.emergencyInfo?.insurance || '（待填写）' }} <span class="badge gray">理赔电话待填</span></div>
+          <div class="fact-card"><b>过敏/病史</b>：{{ state.emergencyInfo?.medical || '（待填写）' }}</div>
+          <div class="fact-card"><b>私人文件链接</b>：{{ state.emergencyInfo?.docs || '（可粘贴云盘/网盘链接，便于离线前下载）' }}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico">🏨</span>酒店速查（离线）</div>
+          <div v-for="h in state.hotels.filter(x=>x.booked||x.status==='shortlist').slice(0,4)" :key="h.id" class="fact-card">
+            <b>{{ h.name }}</b>
+            <div class="list-item-sub">{{ h.dates }} · 入住 {{ h.checkIn }} / 退房 {{ h.checkOut }}</div>
+            <div class="list-item-sub" v-if="h.confirmNo">确认号：<code>{{ h.confirmNo||'待预订' }}</code></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico">✈️</span>航班速查（离线）</div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>日期</th><th>航班</th><th>航段</th><th>确认号</th></tr></thead>
+              <tbody>
+                <tr v-for="t in state.transport.filter(x=>x.type==='flight')" :key="t.id">
+                  <td>{{ t.date }}</td>
+                  <td>{{ t.airline || '示例' }}</td>
+                  <td>{{ t.title }}</td>
+                  <td><code>{{ t.confirmNo || '待预订' }}</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+  <!-- ============ 通用弹层 ============ -->
+  <!-- 邀请 -->
+  <div v-if="inviteOpen" class="modal-backdrop" @click.self="inviteOpen=false">
+    <div class="modal">
+      <div class="modal-head"><h3>🔗 邀请另一位旅行者</h3><button class="modal-close" @click="inviteOpen=false">×</button></div>
+      <div class="tip-box pine">
+        把下面信息发给 TA。当前为<b>本地演示版</b>：在同一设备切换「我是」即可协作；接入云端（见 store.js 接口）后，对方点击链接即可在自己设备加入。
+      </div>
+      <div class="field"><label>房间标识</label><input :value="inviteInfo.token" readonly></div>
+      <div class="field"><label>邀请链接</label><input :value="inviteInfo.url" readonly></div>
+      <div class="tip-box gold">{{ inviteInfo.note }}</div>
+    </div>
+  </div>
+
+  <!-- 重置确认 -->
+  <div v-if="resetConfirm" class="modal-backdrop" @click.self="resetConfirm=false">
+    <div class="modal">
+      <div class="modal-head"><h3>↺ 重置为示例数据？</h3><button class="modal-close" @click="resetConfirm=false">×</button></div>
+      <p style="color:var(--ink-soft);">这将清除当前所有编辑，恢复到初始示例。建议先「导出 JSON」备份。</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" @click="resetConfirm=false">取消</button>
+        <button class="btn" style="background:var(--danger);color:#fff;" @click="doReset">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 评论 -->
+  <div v-if="commentOpen" class="modal-backdrop" @click.self="commentOpen=false">
+    <div class="modal">
+      <div class="modal-head"><h3>💬 {{ commentTarget.title }}</h3><button class="modal-close" @click="commentOpen=false">×</button></div>
+      <div v-if="comments.length===0" class="empty"><span class="ico">💬</span>还没有评论</div>
+      <div v-for="c in comments" :key="c.id" class="comment">
+        <span class="av">{{ memberById(c.user)?.avatar }}</span>
+        <div class="body">
+          <div><b>{{ c.userName }}</b> <span class="meta">{{ relTime(c.time) }}</span>
+            <span class="del" @click="store.removeComment(commentTarget.id, c.id)">删除</span>
+          </div>
+          <div>{{ c.text }}</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <textarea v-model="commentText" placeholder="说点什么…（作为当前「我是」的用户）"></textarea>
+      </div>
+      <button class="btn primary" @click="submitComment">发送</button>
+    </div>
+  </div>
+
+  <!-- 活动编辑器 -->
+  <div v-if="actEditor.open" class="modal-backdrop" @click.self="actEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>{{ actEditor.data.id?'编辑活动':'新增活动' }}</h3><button class="modal-close" @click="actEditor.open=false">×</button></div>
+      <div class="field-row">
+        <div class="field"><label>开始时间</label><input type="time" v-model="actEditor.data.start"></div>
+        <div class="field"><label>结束时间</label><input type="time" v-model="actEditor.data.end"></div>
+      </div>
+      <div class="field"><label>标题</label><input v-model="actEditor.data.title" placeholder="例如：长滩发呆 + 游泳"></div>
+      <div class="field-row">
+        <div class="field"><label>类型</label><select v-model="actEditor.data.type">
+          <option v-for="o in actTypes" :key="o.v" :value="o.v">{{ o.l }}</option>
+        </select></div>
+        <div class="field"><label>状态</label><select v-model="actEditor.data.status">
+          <option value="idea">待定</option><option value="confirmed">已确认</option><option value="done">完成</option>
+        </select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>地点</label><input v-model="actEditor.data.location"></div>
+        <div class="field"><label>交通</label><input v-model="actEditor.data.transport"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>花费</label><input type="number" v-model="actEditor.data.cost"></div>
+        <div class="field"><label>币种</label><select v-model="actEditor.data.currency">
+          <option value="CNY">人民币 CNY</option>
+          <option value="USD">美元 USD</option>
+          <option value="VND">越南盾 VND</option>
+        </select></div>
+      </div>
+      <div class="field"><label>预约链接</label><input v-model="actEditor.data.link" placeholder="https://…"></div>
+      <div class="field"><label>备注</label><textarea v-model="actEditor.data.note"></textarea></div>
+      <label class="checkrow" style="padding:6px 0;border:none;"><input type="checkbox" v-model="actEditor.data.booked" style="width:auto;"> 已预订</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" @click="actEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveActivity">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 复制到其他日期 -->
+  <div v-if="copyOpen" class="modal-backdrop" @click.self="copyOpen=false">
+    <div class="modal">
+      <div class="modal-head"><h3>⎘ 复制活动到…</h3><button class="modal-close" @click="copyOpen=false">×</button></div>
+      <div class="filter-bar">
+        <div v-for="d in dates" :key="d.date" class="filter-pill" @click="doCopy(d.date)">{{ d.short }} {{ d.emoji }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 收藏库编辑器 -->
+  <div v-if="libEditor.open" class="modal-backdrop" @click.self="libEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>{{ libEditor.data.id?'编辑':'新增' }}{{ libEditor.type==='hotel'?'酒店':(libEditor.type==='restaurant'?'餐厅':'景点') }}</h3><button class="modal-close" @click="libEditor.open=false">×</button></div>
+      <div class="field"><label>名称</label><input v-model="libEditor.data.name"></div>
+      <div class="field-row">
+        <div class="field"><label>城市</label><select v-model="libEditor.data.city">
+          <option value="phuquoc">富国岛</option><option value="hcmc">胡志明</option><option value="dalat">大叻</option>
+        </select></div>
+        <div class="field" v-if="libEditor.type==='attraction'"><label>分类</label><input v-model="libEditor.data.category"></div>
+      </div>
+      <template v-if="libEditor.type==='hotel'">
+        <div class="field-row">
+          <div class="field"><label>入住日期段</label><input v-model="libEditor.data.dates"></div>
+          <div class="field"><label>价格(CNY)</label><input type="number" v-model="libEditor.data.price"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>房型</label><input v-model="libEditor.data.roomType"></div>
+          <div class="field"><label>早餐</label><input v-model="libEditor.data.breakfast"></div>
+        </div>
+        <div class="field"><label>取消政策</label><input v-model="libEditor.data.cancel"></div>
+        <div class="field"><label>评价</label><textarea v-model="libEditor.data.review"></textarea></div>
+      </template>
+      <template v-if="libEditor.type==='restaurant'">
+        <div class="field-row">
+          <div class="field"><label>菜系</label><input v-model="libEditor.data.cuisine"></div>
+          <div class="field"><label>适合哪一餐</label><input v-model="libEditor.data.meal"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>人均(CNY)</label><input type="number" v-model="libEditor.data.price"></div>
+          <div class="field"><label>营业时间</label><input v-model="libEditor.data.hours"></div>
+        </div>
+        <div class="field"><label>必点</label><input v-model="libEditor.data.mustOrder"></div>
+        <div class="field"><label>推荐理由</label><textarea v-model="libEditor.data.reason"></textarea></div>
+      </template>
+      <template v-if="libEditor.type==='attraction'">
+        <div class="field-row">
+          <div class="field"><label>最佳时段</label><input v-model="libEditor.data.bestTime"></div>
+          <div class="field"><label>预计时长</label><input v-model="libEditor.data.duration"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>门票(CNY)</label><input type="number" v-model="libEditor.data.ticket"></div>
+          <div class="field"><label>预约要求</label><input v-model="libEditor.data.reservation"></div>
+        </div>
+        <div class="field"><label>拍照建议</label><input v-model="libEditor.data.photoTip"></div>
+        <div class="field"><label>雨天替代</label><input v-model="libEditor.data.rainAlt"></div>
+        <div class="field"><label>注意事项</label><textarea v-model="libEditor.data.note"></textarea></div>
+      </template>
+      <div class="field-row">
+        <div class="field"><label>纬度</label><input type="number" step="0.0001" v-model="libEditor.data.lat"></div>
+        <div class="field"><label>经度</label><input type="number" step="0.0001" v-model="libEditor.data.lng"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" @click="libEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveLib">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交通编辑器 -->
+  <div v-if="trEditor.open" class="modal-backdrop" @click.self="trEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>{{ trEditor.data.id?'编辑':'新增' }}预订项</h3><button class="modal-close" @click="trEditor.open=false">×</button></div>
+      <div class="field-row">
+        <div class="field"><label>类型</label><select v-model="trEditor.data.type">
+          <option v-for="o in transportTypes" :key="o.v" :value="o.v">{{ o.l }}</option>
+        </select></div>
+        <div class="field"><label>日期</label><input type="date" v-model="trEditor.data.date"></div>
+      </div>
+      <div class="field"><label>标题</label><input v-model="trEditor.data.title"></div>
+      <div class="field-row">
+        <div class="field"><label>确认号</label><input v-model="trEditor.data.confirmNo"></div>
+        <div class="field"><label>平台</label><input v-model="trEditor.data.platform"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>金额(CNY)</label><input type="number" v-model="trEditor.data.amount"></div>
+        <div class="field"><label>行李额度</label><input v-model="trEditor.data.baggage"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>截止时间</label><input v-model="trEditor.data.deadline"></div>
+        <div class="field"><label>负责人</label><select v-model="trEditor.data.owner">
+          <option v-for="m in meta.members" :key="m.id" :value="m.id">{{ m.name }}</option>
+        </select></div>
+      </div>
+      <div class="field"><label>取消规则</label><input v-model="trEditor.data.cancelRule"></div>
+      <div class="field"><label>电子凭证链接</label><input v-model="trEditor.data.voucherLink"></div>
+      <div class="field"><label>推荐方案</label><textarea v-model="trEditor.data.recommendation"></textarea></div>
+      <div class="field"><label>风险</label><textarea v-model="trEditor.data.risk"></textarea></div>
+      <label class="checkrow" style="padding:6px 0;border:none;"><input type="checkbox" v-model="trEditor.data.booked" style="width:auto;"> 已预订</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" @click="trEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveTransport">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清单编辑器 -->
+  <div v-if="ckEditor.open" class="modal-backdrop" @click.self="ckEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>{{ ckEditor.data.id?'编辑':'新增' }}物品</h3><button class="modal-close" @click="ckEditor.open=false">×</button></div>
+      <div class="field-row">
+        <div class="field"><label>分区</label><select v-model="ckEditor.data.section">
+          <option v-for="s in checklistSections" :key="s.key" :value="s.key">{{ s.label }}</option>
+        </select></div>
+        <div class="field"><label>数量</label><input type="number" v-model="ckEditor.data.qty"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>单位</label><input v-model="ckEditor.data.unit"></div>
+        <div class="field"><label>放在哪个包</label><input v-model="ckEditor.data.bag"></div>
+      </div>
+      <div class="field"><label>名称</label><input v-model="ckEditor.data.name"></div>
+      <div class="field-row">
+        <div class="field"><label>负责人</label><select v-model="ckEditor.data.owner">
+          <option value="">未分配</option>
+          <option v-for="m in meta.members" :key="m.id" :value="m.id">{{ m.name }}</option>
+        </select></div>
+        <div class="field"><label>备注</label><input v-model="ckEditor.data.note"></div>
+      </div>
+      <div style="display:flex;gap:14px;">
+        <label class="checkrow" style="padding:6px 0;border:none;"><input type="checkbox" v-model="ckEditor.data.bought" style="width:auto;"> 已购买</label>
+        <label class="checkrow" style="padding:6px 0;border:none;"><input type="checkbox" v-model="ckEditor.data.packed" style="width:auto;"> 已装箱</label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" @click="ckEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveChecklist">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 紧急联系人编辑 -->
+  <div v-if="contactEditor.open" class="modal-backdrop" @click.self="contactEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>紧急联系人</h3><button class="modal-close" @click="contactEditor.open=false">×</button></div>
+      <div class="field"><label>姓名</label><input v-model="contactEditor.data.name"></div>
+      <div class="field-row">
+        <div class="field"><label>关系</label><input v-model="contactEditor.data.relation" placeholder="如：母亲/朋友"></div>
+        <div class="field"><label>电话</label><input v-model="contactEditor.data.phone"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" @click="contactEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveContact">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 紧急信息编辑 -->
+  <div v-if="infoEditor.open" class="modal-backdrop" @click.self="infoEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>关键信息编辑</h3><button class="modal-close" @click="infoEditor.open=false">×</button></div>
+      <div class="field-row">
+        <div class="field"><label>护照号</label><input v-model="infoEditor.data.passportNo"></div>
+        <div class="field"><label>有效期</label><input v-model="infoEditor.data.passportExp"></div>
+      </div>
+      <div class="field"><label>签发地</label><input v-model="infoEditor.data.passportIssue"></div>
+      <div class="field"><label>保险（公司+保单号+理赔电话）</label><input v-model="infoEditor.data.insurance"></div>
+      <div class="field"><label>过敏/病史</label><input v-model="infoEditor.data.medical"></div>
+      <div class="field"><label>私人文件链接（云盘等）</label><input v-model="infoEditor.data.docs"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" @click="infoEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveInfo">保存</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="vendor/vue.global.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/sortable.min.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
