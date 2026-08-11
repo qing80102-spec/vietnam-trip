@@ -518,6 +518,92 @@ createApp({
     /* ---------- 攻略 ---------- */
     const guideSection = ref("overview");
 
+    /* ---------- 首页行程速览：从当天活动提取摘要 ---------- */
+    function dayActs(date) {
+      void tick.value;
+      var d = state.itinerary[date];
+      return d ? (d.activities || []) : [];
+    }
+    // 当天住哪（从酒店库按城市匹配，名字精简到6-8字）
+    function dayHotel(date) {
+      var dayInfo = state.itinerary[date];
+      if (!dayInfo) return "";
+      var city = dayInfo.city;
+      if (city === "shanghai" || city === "transit") {
+        var h = dayActs(date).filter(function (a) { return a.type === "hotel"; })[0];
+        return h ? "入住" : "";
+      }
+      var matched = (state.hotels || []).filter(function (x) {
+        return x.city === city && (x.booked || x.status === "shortlist");
+      })[0];
+      if (!matched) return "";
+      var name = matched.name
+        .replace(/（示例）/g, "")
+        .replace(/富国岛/, "").replace(/胡志明/, "").replace(/大叻/, "")
+        .replace(/长滩万豪度假酒店.*/, "万豪度假")
+        .replace(/Vinpearl 度假世界.*/, "Vinpearl")
+        .replace(/西贡中央邮局附近精品酒店.*/, "邮局旁精品酒店")
+        .replace(/法式山坡别墅酒店.*/, "法式别墅")
+        .replace(/度假酒店.*/, "度假酒店")
+        .replace(/精品酒店.*/, "精品酒店")
+        .slice(0, 8);
+      return name;
+    }
+    // 当天吃啥（只取有特色的餐厅，跳过"酒店早餐/退房"等）
+    function dayFoods(date) {
+      var acts = dayActs(date);
+      var foods = acts.filter(function (a) { return a.type === "food"; }).map(function (a) {
+        var t = a.title;
+        t = t.replace(/^(早餐|早午餐|午餐|下午茶|晚餐|宵夜)[：:]\s*/, "");
+        t = t.replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "");
+        t = t.replace(/\s*\+.*$/, "").replace(/\s*·.*$/, "");  // 去掉" + 退房"等
+        t = t.replace(/[—–-].*$/, "").trim();
+        return t;
+      }).filter(function (t) {
+        return t && !/^(酒店早餐|早餐|早餐 \+ 退房|早餐\+退房|退房|早|简餐)$/.test(t);
+      });
+      var seen = {}; var out = [];
+      foods.forEach(function (f) {
+        if (!seen[f] && out.length < 2) { seen[f] = 1; out.push(f.length > 8 ? f.slice(0, 8) : f); }
+      });
+      return out.join(" · ");
+    }
+    // 当天航班
+    function dayFlight(date) {
+      var acts = dayActs(date);
+      var flights = acts.filter(function (a) { return a.type === "flight"; });
+      if (!flights.length) return "";
+      return flights.map(function (f) {
+        if (f.flight && f.flight.from && f.flight.to) {
+          return f.flight.from.replace(/\s.*$/, "").replace(/T\d/, "") + "→" +
+                 f.flight.to.replace(/\s.*$/, "").replace(/T\d/, "");
+        }
+        return "";
+      }).filter(Boolean).join(" · ");
+    }
+    // 当天亮点（1个关键活动，去掉括号和前缀）
+    function dayHighlight(date) {
+      var acts = dayActs(date);
+      var key = acts.filter(function (a) {
+        return ["sightseeing", "beach", "activity"].indexOf(a.type) >= 0;
+      })[0];
+      if (!key) return "";
+      var t = key.title
+        .replace(/^【[^】]*】/, "")
+        .replace(/^[^\u4e00-\u9fa5]+\s*/, "")  // 去掉开头 emoji+空格
+        .replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "")
+        .replace(/\s*\+.*$/, "").trim();
+      if (t.length > 10) t = t.slice(0, 10);
+      return t;
+    }
+    // 跳转到某天行程
+    function goToDay(date) {
+      selectedDate.value = date;
+      tab.value = "itinerary";
+      dayView.value = "timeline";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     /* ---------- 地图 ---------- */
     const mapFilter = reactive({ city: "all", cat: "all" });
     let mapInstance = null;
@@ -757,6 +843,7 @@ createApp({
       ckEditor, openChecklistEditor, saveChecklist,
       preDepGroups, preDepFilter, filteredPreDep,
       guideSection,
+      dayHotel, dayFoods, dayFlight, dayHighlight, goToDay,
       mapFilter,
       inviteOpen, inviteInfo, resetConfirm, doReset, exportData, importData,
       contactEditor, openContactEditor, saveContact, removeContact,

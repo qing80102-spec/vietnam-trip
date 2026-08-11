@@ -76,6 +76,31 @@
           <div class="stat"><div class="num">10</div><div class="lbl">天行程</div></div>
         </div>
 
+        <!-- 行程速览（备忘录式，每天一行，一眼看完） -->
+        <div class="card memo-card">
+          <div class="card-title">
+            <span class="ico">🗺️</span>行程速览 · 一眼看完 10 天
+            <span class="right"><span style="font-size:11px;color:var(--ink-muted);">点某天看详情</span></span>
+          </div>
+          <div class="memo">
+            <div v-for="d in dates" :key="d.date"
+                 class="memo-row" :class="cityClass(d.city)"
+                 @click="goToDay(d.date)">
+              <span class="memo-date">{{ d.short }} {{ d.weekdayShort }}</span>
+              <span class="memo-dot" :class="cityClass(d.city)"></span>
+              <span class="memo-city" :class="cityClass(d.city)">{{ cityName(d.city) }}</span>
+              <span class="memo-body">
+                <span v-if="dayFlight(d.date)" class="memo-flight">✈ {{ dayFlight(d.date) }}　</span>
+                <span v-if="dayHotel(d.date)">🏨 {{ dayHotel(d.date) }}　</span>
+                <span v-if="dayFoods(d.date)">🍴 {{ dayFoods(d.date) }}　</span>
+                <span v-if="dayHighlight(d.date)" class="memo-act">{{ dayHighlight(d.date) }}</span>
+              </span>
+              <span class="memo-arrow">›</span>
+            </div>
+          </div>
+        </div>
+
+
         <div class="grid grid-2">
           <!-- 负责人 -->
           <div class="card">
