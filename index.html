@@ -107,15 +107,19 @@
             <div class="card-title"><span class="ico">👫</span>两位旅行者<span class="right">
               <button class="btn xs ghost" @click="inviteOpen=true">🔗 邀请</button>
             </span></div>
-            <div v-for="m in meta.members" :key="m.id" style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);">
+            <div v-for="m in meta.members" :key="m.id" @click="openMemberEditor(m)"
+                 style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);cursor:pointer;border-radius:8px;"
+                 @mouseover="$event.currentTarget.style.background='var(--paper-2)'"
+                 @mouseout="$event.currentTarget.style.background='transparent'">
               <div style="font-size:30px;">{{ m.avatar }}</div>
               <div style="flex:1;">
                 <div style="font-weight:600;">{{ m.name }} <span class="badge gray">{{ m.role }}</span></div>
                 <div style="font-size:12px;color:var(--ink-muted);margin-top:3px;">负责：{{ m.responsible.join(' · ') }}</div>
               </div>
+              <div style="font-size:14px;color:var(--ink-muted);align-self:center;">✎</div>
             </div>
             <div class="tip-box" style="margin-bottom:0;margin-top:10px;">
-              <b>协作说明：</b>顶部「我是」可切换当前编辑人。所有修改会自动保存并记录修改人/时间。本地演示版数据保存在本浏览器；接入云端后两位可在不同设备实时同步（见底部「同步」说明）。
+              <b>协作说明：</b>顶部「我是」可切换当前编辑人。点上面任意一位可<b>改名/换头像</b>。所有修改会自动保存并记录修改人/时间。
             </div>
           </div>
 
@@ -254,7 +258,7 @@
                 <div class="act-card" :class="{done:a.status==='done'}">
                   <div class="act-head">
                     <span class="drag-handle" :data-id="a.id">⠿</span>
-                    <span class="act-time">{{ a.start }}{{ a.end?(' – '+a.end):'' }}</span>
+                    <span class="tod-badge" :class="timeOfDayClass(a)">{{ timeOfDayLabel(a) }}</span>
                     <span class="act-title">{{ typeIcon(a.type) }} {{ a.title }}</span>
                     <span v-if="a.status==='done'" class="badge pine">✓ 完成</span>
                     <span v-else-if="a.status==='confirmed'" class="badge sea">已确认</span>
@@ -311,7 +315,7 @@
                 <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">{{ d.title }}</div>
                 <div class="cal-day-acts">
                   <div v-for="a in (state.itinerary[d.date]?.activities||[]).slice(0,4)" :key="a.id" class="mini">
-                    <span style="color:var(--ink-muted);width:38px;flex-shrink:0;">{{ a.start }}</span>
+                    <span class="tod-badge" :class="timeOfDayClass(a)" style="font-size:10px;padding:0 5px;width:auto;">{{ timeOfDayLabel(a).replace(/^.\s/, '') }}</span>
                     <span>{{ typeIcon(a.type) }} {{ a.title.slice(0,16) }}</span>
                   </div>
                   <div v-if="(state.itinerary[d.date]?.activities||[]).length>4" style="font-size:11px;color:var(--ink-muted);">+{{ state.itinerary[d.date].activities.length-4 }} 更多</div>
@@ -912,10 +916,14 @@
   <div v-if="actEditor.open" class="modal-backdrop" @click.self="actEditor.open=false">
     <div class="modal">
       <div class="modal-head"><h3>{{ actEditor.data.id?'编辑活动':'新增活动' }}</h3><button class="modal-close" @click="actEditor.open=false">×</button></div>
-      <div class="field-row">
-        <div class="field"><label>开始时间</label><input type="time" v-model="actEditor.data.start"></div>
-        <div class="field"><label>结束时间</label><input type="time" v-model="actEditor.data.end"></div>
-      </div>
+      <div class="field"><label>时段</label><select v-model="actEditor.data.timeOfDay">
+        <option value="">不指定</option>
+        <option value="morning">🌅 上午</option>
+        <option value="noon">☀️ 中午</option>
+        <option value="afternoon">🌤 下午</option>
+        <option value="evening">🌆 傍晚</option>
+        <option value="night">🌙 夜间</option>
+      </select></div>
       <div class="field"><label>标题</label><input v-model="actEditor.data.title" placeholder="例如：长滩发呆 + 游泳"></div>
       <div class="field-row">
         <div class="field"><label>类型</label><select v-model="actEditor.data.type">
@@ -1082,6 +1090,32 @@
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
         <button class="btn" @click="ckEditor.open=false">取消</button>
         <button class="btn primary" @click="saveChecklist">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成员（改名/头像）编辑器 -->
+  <div v-if="memberEditor.open" class="modal-backdrop" @click.self="memberEditor.open=false">
+    <div class="modal">
+      <div class="modal-head"><h3>✎ 编辑旅行者</h3><button class="modal-close" @click="memberEditor.open=false">×</button></div>
+      <div class="field"><label>昵称</label><input v-model="memberEditor.data.name" placeholder="你的名字" maxlength="10"></div>
+      <div class="field-row">
+        <div class="field"><label>角色</label><select v-model="memberEditor.data.role">
+          <option value="她">她</option><option value="他">他</option><option value="我">我</option><option value="小伙伴">小伙伴</option>
+        </select></div>
+        <div class="field"><label>头像（emoji）</label><input v-model="memberEditor.data.avatar" placeholder="👩 或 👨 等" maxlength="4"></div>
+      </div>
+      <div class="field"><label>头像快选</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:24px;">
+          <span v-for="e in memberAvatars" :key="e" @click="memberEditor.data.avatar=e"
+                style="cursor:pointer;padding:4px 8px;border-radius:8px;"
+                :style="{background: memberEditor.data.avatar===e ? 'var(--paper-3)' : 'transparent'}">{{ e }}</span>
+        </div>
+      </div>
+      <div class="field"><label>负责事项（逗号分隔）</label><input v-model="memberEditor.responsibleText" placeholder="如：行程节奏, 拍照, 餐厅"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" @click="memberEditor.open=false">取消</button>
+        <button class="btn primary" @click="saveMember">保存</button>
       </div>
     </div>
   </div>

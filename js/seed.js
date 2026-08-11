@@ -50,14 +50,26 @@
       };
     }
 
-    function act(o) { return Object.assign({
-      id: "act-" + Math.random().toString(36).slice(2, 8),
-      start: "", end: "", title: "", type: "activity",
-      location: "", lat: null, lng: null,
-      transport: "", cost: null, currency: "CNY",
-      booked: false, status: "idea", // idea / confirmed / done
-      link: "", note: ""
-    }, o); }
+    function act(o) {
+      var a = Object.assign({
+        id: "act-" + Math.random().toString(36).slice(2, 8),
+        start: "", end: "", timeOfDay: "", title: "", type: "activity",
+        location: "", lat: null, lng: null,
+        transport: "", cost: null, currency: "CNY",
+        booked: false, status: "idea", // idea / confirmed / done
+        link: "", note: ""
+      }, o);
+      // 如果没显式给 timeOfDay 但有 start 时间，自动推断
+      if (!a.timeOfDay && a.start) {
+        var h = parseInt(a.start.split(":")[0], 10);
+        if (h < 11) a.timeOfDay = "morning";
+        else if (h < 13) a.timeOfDay = "noon";
+        else if (h < 17) a.timeOfDay = "afternoon";
+        else if (h < 20) a.timeOfDay = "evening";
+        else a.timeOfDay = "night";
+      }
+      return a;
+    }
 
     // 9/30 上海出发 → 胡志明
     day("2026-09-30", "shanghai", "出发日 · 上海 ✈ 胡志明", "🛫",

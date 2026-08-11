@@ -50,6 +50,29 @@ createApp({
       return (meta.members || []).find(m => m.id === id);
     }
 
+    /* ---------- 改昵称 / 头像 ---------- */
+    const memberEditor = reactive({ open: false, id: null, data: {}, responsibleText: "" });
+    const memberAvatars = ["👩", "👨", "👧", "👦", "🧑", "👱‍♀️", "👱‍♂️", "👩‍🦰", "👨‍🦰", "👸", "🤴", "🧕", "👲", "🧔", "👼", "🐶", "🐱", "🐰", "🐻"];
+    function openMemberEditor(m) {
+      memberEditor.open = true;
+      memberEditor.id = m.id;
+      memberEditor.data = { name: m.name, role: m.role, avatar: m.avatar };
+      memberEditor.responsibleText = (m.responsible || []).join(", ");
+    }
+    function saveMember() {
+      var m = (meta.members || []).find(x => x.id === memberEditor.id);
+      if (!m) return;
+      if (!memberEditor.data.name || !memberEditor.data.name.trim()) { alert("请填写昵称"); return; }
+      m.name = memberEditor.data.name.trim();
+      m.role = memberEditor.data.role;
+      m.avatar = memberEditor.data.avatar || m.avatar;
+      m.responsible = memberEditor.responsibleText.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      store.flush();  // 立即保存（含同步到云端）
+      store.logChange && store.logChange(state, "编辑", "旅行者", "改名/资料：" + m.name);
+      memberEditor.open = false;
+      recompute();
+    }
+
     /* ---------- 工具函数 ---------- */
     function relTime(iso) {
       if (!iso) return "";
@@ -142,48 +165,26 @@ createApp({
     const dayConflicts = computed(() => {
       const acts = dayActivities.value;
       const out = [];
-      // 时间重叠
-      for (let i = 0; i < acts.length; i++) {
-        for (let j = i + 1; j < acts.length; j++) {
-          const a = acts[i], b = acts[j];
-          if (a.start && b.start && a.end && b.end) {
-            const as = toMin(a.start), ae = toMin(a.end), bs = toMin(b.start), be = toMin(b.end);
-            if (as < be && bs < ae) {
-              out.push({ id: "c-" + i + "-" + j, type: "时间重叠", msg: "「" + a.title + "」与「" + b.title + "」时间冲突（" + a.start + "–" + a.end + " / " + b.start + "–" + b.end + "）" });
-            }
-          }
+      // 同一时段安排过多（≥3 个非交通活动挤在同一时段）
+      var todCount = {};
+      acts.forEach(function (a) {
+        if (["flight", "transit", "airport"].indexOf(a.type) >= 0) return; // 交通不算
+        var t = timeOfDayOf(a);
+        if (!t) return;
+        todCount[t] = (todCount[t] || 0) + 1;
+      });
+      var todName = { morning: "上午", noon: "中午", afternoon: "下午", evening: "傍晚", night: "夜间" };
+      Object.keys(todCount).forEach(function (t) {
+        if (todCount[t] >= 3) {
+          out.push({ id: "c-tod-" + t, type: todName[t] + "安排偏满", msg: todName[t] + "有 " + todCount[t] + " 个活动，可能赶，建议分散到其他时段" });
         }
-        // 航班当天最早/最晚检查
-        if (acts[i].type === "flight" && acts[i].start) {
-          const others = acts.filter((x, k) => k !== i && x.start);
-          if (others.length) {
-            const fStart = toMin(acts[i].start);
-            const fEnd = acts[i].end ? toMin(acts[i].end) : fStart + 180;
-            for (const o of others) {
-              if (o.type !== "flight" && o.start && o.end) {
-                const os = toMin(o.start), oe = toMin(o.end);
-                if (os < fEnd + 90 && oe > fStart - 90) {
-                  // 太近航班的活动
-                  if (Math.abs(os - fStart) < 60 && Math.abs(os - fEnd) < 60) {
-                    out.push({ id: "c-fl-" + i, type: "航班缓冲不足", msg: "「" + o.title + "」与航班「" + acts[i].title + "」相距过近，建议前后各留 ≥1.5h" });
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      // 当天安排过满（>5 个活动且总时长 >12h）
-      if (acts.length > 6) {
+      });
+      // 当天总活动偏多
+      if (acts.length > 7) {
         out.push({ id: "c-full", type: "安排偏满", msg: "当天有 " + acts.length + " 个活动，可能过满，考虑删减或分散" });
       }
       return out;
     });
-    function toMin(hhmm) {
-      if (!hhmm || !hhmm.includes(":")) return 0;
-      const [h, m] = hhmm.split(":").map(Number);
-      return h * 60 + m;
-    }
 
     /* ---------- 当日提示 ---------- */
     const dayTips = computed(() => {
@@ -200,6 +201,26 @@ createApp({
       return base[city] || base.transit;
     });
 
+    /* ---------- 时段（上/下/晚）显示 ---------- */
+    // 根据活动的 timeOfDay 字段 或 旧的 start 时间 推断时段
+    function timeOfDayOf(a) {
+      if (a.timeOfDay) return a.timeOfDay;
+      if (!a.start) return "";
+      var h = parseInt(a.start.split(":")[0], 10);
+      if (h < 11) return "morning";
+      if (h < 13) return "noon";
+      if (h < 17) return "afternoon";
+      if (h < 20) return "evening";
+      return "night";
+    }
+    function timeOfDayLabel(a) {
+      var t = timeOfDayOf(a);
+      return ({ morning: "🌅 上午", noon: "☀️ 中午", afternoon: "🌤 下午", evening: "🌆 傍晚", night: "🌙 夜间" })[t] || "灵活";
+    }
+    function timeOfDayClass(a) {
+      return timeOfDayOf(a) || "";
+    }
+
     /* ---------- 活动编辑器 ---------- */
     const actTypes = [
       { v: "activity", l: "🎯 活动" }, { v: "flight", l: "✈️ 航班" }, { v: "transit", l: "🚗 交通" },
@@ -208,7 +229,7 @@ createApp({
     ];
     const actEditor = reactive({ open: false, editId: null, data: {} });
     function blankAct() {
-      return { start: "", end: "", title: "", type: "activity", location: "", transport: "", cost: null, currency: "CNY", booked: false, status: "idea", link: "", note: "", lat: null, lng: null };
+      return { start: "", end: "", timeOfDay: "", title: "", type: "activity", location: "", transport: "", cost: null, currency: "CNY", booked: false, status: "idea", link: "", note: "", lat: null, lng: null };
     }
     function openActEditor(a) {
       actEditor.open = true;
@@ -824,11 +845,13 @@ createApp({
     return {
       state, meta, store, tabs, tab,
       saveStatus, syncConnected, syncConfigured, setCurrentUser, memberById,
+      memberEditor, memberAvatars, openMemberEditor, saveMember,
       relTime, actionEmoji, cityClass, cityName, typeIcon, transportIcon, ratingStars, fmtDate,
       cd, countdownText,
       dates, selectedDate, dayView, currentDay, dayActivities, dayConflicts, dayTips,
       dayTipOpen, dayPackingOpen,
       actTypes, actEditor, openActEditor, saveActivity, delAct, toggleActDone,
+      timeOfDayLabel, timeOfDayClass,
       copyOpen, copyAct, doCopy,
       commentOpen, commentTarget, commentText, comments, commentCount, openComments, submitComment,
       newWish, addWish,
