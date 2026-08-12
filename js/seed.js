@@ -2,19 +2,18 @@
  * seed.js — 示例 / 初始数据
  *
  * 时间框架（全部 2026 年）· 上海直飞胡志明往返：
- *   9/30 (三) 下班后 上海浦东 → 胡志明     （红眼航班，抵达 10/1 凌晨）
- *   10/1 (四) 胡志明 1 天精华 · 历史城区 + 咖啡 + 夜市
- *   10/2 (五) 胡志明 → 富国岛              （岛内短飞 ~1h）+ 富国岛初体验
- *   10/3 (六) 富国岛 D2 · 南岛出海 + 落日
- *   10/4 (日) 富国岛 D3 · 北岛乐园 / 星沙滩
- *   10/5 (一) 富国岛 → 大叻                （经胡志明中转，全天移动）
- *   10/6 (二) 大叻 D1 · 抵达 / 春香湖 / 夜市
- *   10/7 (三) 大叻 D2 · 童话建筑 + 火车站
- *   10/8 (四) 大叻 D3 · 禅院缆车 + 瀑布
- *   10/9 (五) 大叻 → 胡志明 → 上海          （返程）
+ *   9/30 (三) 下班后 上海浦东 HO1327 21:05 → 胡志明 00:20+1（红眼）
+ *   10/1 (四) 胡志明精华日 · 历史城区 + 咖啡 + 夜市（住胡志明 2 晚 9/30–10/1）
+ *   10/2 (五) 胡志明 → 大叻（飞 ~50min）· 抵达 + 春香湖（住大叻）
+ *   10/3 (六) 大叻 D2 · 童话建筑 + 火车站
+ *   10/4 (日) 大叻 D3 · 禅院缆车 + 瀑布
+ *   10/5 (一) 大叻 D4 · 慢节奏收尾（住大叻 4 晚 10/2–10/5）
+ *   10/6 (二) 大叻 → 胡志明 → 富国岛（中转，全天移动）· 住富国岛
+ *   10/7 (三) 富国岛 D2 · 出海 + 日落（住富国岛 3 晚 10/6–10/8）
+ *   10/8 (四) 富国岛 D3 · 北岛乐园 / 星沙滩
+ *   10/9 (五) 富国岛 → 胡志明 → 上海 VJ3900（三段连飞返程）
  *
- * 重要：航班号、时刻、价格为示例占位，均标注「待核实 / 待预订」，
- *       出发前需到航司/OTA 核实真实班次与票价。
+ * 已定航班：HO1327（去程）、VJ3900（返程）。其余越南境内段待订。
  * ===================================================================== */
 
 (function (global) {
@@ -71,28 +70,28 @@
       return a;
     }
 
-    // 9/30 上海出发 → 胡志明
+    // 9/30 上海出发 → 胡志明（已定 HO1327）
     day("2026-09-30", "shanghai", "出发日 · 上海 ✈ 胡志明", "🛫",
       "下班后直奔浦东机场，红眼航班飞胡志明。越南比中国慢 1 小时（UTC+7）。记得带护照、打印机票预订单、确认行李额度。",
       { temp: "上海 22~28℃", rain: "多云", tip: "出发前 3 小时到机场；国际线建议提前办值机。" });
     D["2026-09-30"].activities = [
       act({ start: "18:00", end: "19:00", title: "下班 · 收拾最后行李", type: "prep", location: "家", note: "确认护照、签证打印件、银行卡、充电宝（≤100Wh 随身）", status: "confirmed" }),
       act({ start: "19:00", end: "20:00", title: "上海家 → 浦东国际机场 PVG", type: "transit", transport: "地铁 2 号线 / 磁悬浮 / 打车", lat: 31.1443, lng: 121.8083, location: "浦东国际机场 T2", cost: 120, note: "磁悬浮凭当日机票 40 元；打车约 150~200 元", status: "idea" }),
-      act({ start: "20:00", end: "21:00", title: "值机 + 安检 + 出境", type: "airport", location: "PVG T2", note: "自助值机；托运行李额度建议提前在航司 App 购买更便宜", status: "confirmed" }),
-      act({ start: "21:50", end: "", title: "✈ 上海 PVG → 胡志明 SGN", type: "flight",
-        flight: { airline: "中国东方航空（示例）", flightNo: "MU xxxx（待核实）", from: "PVG T2", to: "SGN", cabin: "经济", baggage: "1×23kg 托运 + 7kg 随身（待核实）" },
-        cost: 2600, currency: "CNY", link: "", booked: false, status: "idea",
-        note: "直飞约 4.5h。越南慢中国 1h，预计抵达胡志明当地时间 10/1 约 01:20。班次待核实，建议提前 2~3 个月订。" })
+      act({ start: "20:00", end: "21:00", title: "值机 + 安检 + 出境", type: "airport", location: "PVG T2 · 柜台 J/H", note: "自助值机；托运行李额度建议提前在航司 App 购买更便宜", status: "confirmed" }),
+      act({ start: "21:05", end: "00:20", title: "✈ HO1327 上海 PVG → 胡志明 SGN", type: "flight",
+        flight: { airline: "吉祥航空", flightNo: "HO1327", from: "PVG T2", to: "SGN T2", cabin: "经济", baggage: "1×23kg 托运 + 7kg 随身（待核实）" },
+        cost: 2600, currency: "CNY", link: "", booked: true, status: "confirmed",
+        note: "已定 ✅ 飞行 4h15min。越南慢中国 1h，抵达胡志明当地时间 10/1 00:20。时刻以官网为准。" })
     ];
 
-    // 10/1 胡志明 1 天精华
+    // 10/1 胡志明精华日（住胡志明，第1晚）
     day("2026-10-01", "hcmc", "胡志明精华日 · 历史城区 + 咖啡 + 夜市", "🌆",
       "红眼抵达后上午补觉，下午一天走完殖民建筑群+滴漏咖啡，晚上夜市觅食。节奏紧凑但精华全覆盖。",
       { temp: "25~32℃", rain: "10 月午后雷阵雨常见", tip: "博物馆周一多闭馆，今天周四正好开。过马路匀速别犹豫；背包前置。" });
     D["2026-10-01"].activities = [
-      act({ start: "01:20", end: "03:00", title: "🛬 抵达胡志明 SGN · 入境 · 取行李", type: "airport", lat: 10.8189, lng: 106.6519, location: "新山一机场", note: "e-visa 准备好；现场换少量越南盾应急", status: "confirmed" }),
-      act({ start: "03:00", end: "03:45", title: "机场 → 酒店（Grab）", type: "transit", transport: "Grab 约 30~45min", cost: 60, location: "新山一机场 → 第一郡", note: "凌晨加价；建议提前 Grab 叫车", status: "idea" }),
-      act({ start: "03:45", end: "11:00", title: "酒店早入住补觉", type: "hotel", note: "预订时备注「late check-in / 早班机抵达」", status: "confirmed" }),
+      act({ start: "00:20", end: "02:00", title: "🛬 抵达胡志明 SGN · 入境 · 取行李", type: "airport", lat: 10.8189, lng: 106.6519, location: "新山一机场 T2", note: "e-visa 准备好；现场换少量越南盾应急", status: "confirmed" }),
+      act({ start: "02:00", end: "02:45", title: "机场 → 酒店（Grab）", type: "transit", transport: "Grab 约 30~45min", cost: 60, location: "新山一机场 → 第一郡", note: "凌晨加价；建议提前 Grab 叫车", status: "idea" }),
+      act({ start: "02:45", end: "11:00", title: "酒店补觉（已订 9/30 当晚房）", type: "hotel", note: "预订时备注「late check-in / 早班机抵达」", status: "confirmed" }),
       act({ start: "11:30", end: "12:30", title: "早午餐：法棍 Banh Mi + 滴漏咖啡", type: "food", location: "Banh Mi Huynh Hoa（著名法棍）", lat: 10.7720, lng: 106.6950, cost: 30, note: "胡志明最火法棍之一", status: "idea" }),
       act({ start: "13:00", end: "15:00", title: "红教堂 + 中央邮局 + 歌剧院", type: "sightseeing", lat: 10.7794, lng: 106.6950, location: "西贡圣母大教堂 / 中央邮局 / 市政剧院", note: "三处步行可达；邮局寄明信片。红教堂 2023 起修缮外观可能围挡（待核实）", status: "idea" }),
       act({ start: "15:15", end: "16:30", title: "统一宫 Independence Palace", type: "sightseeing", lat: 10.7770, lng: 106.6950, cost: 45, note: "南越总统府，地下室值得看", status: "idea" }),
@@ -101,63 +100,25 @@
       act({ start: "21:00", end: "22:00", title: "Bitexco 金融塔 Skydeck 看夜景（备选）", type: "sightseeing", lat: 10.7716, lng: 106.7026, cost: 80, note: "城市灯火全景", status: "idea" })
     ];
 
-    // 10/2 胡志明 → 富国岛
-    day("2026-10-02", "transit", "胡志明 ✈ 富国岛 · 入岛", "✈️",
-      "上午退房飞富国岛（~1h），下午长滩发呆，傍晚 Dinh Cau 灯塔日落 + 夜市觅食。",
-      { temp: "胡志明 25~32℃ / 富国岛 26~31℃", rain: "富国岛 10 月初雨季尾声，午后可能阵雨", tip: "防晒霜、人字拖、泳衣随身；酒店一般 14:00 入住。" });
+    // 10/2 胡志明 → 大叻（住大叻，第1晚）
+    day("2026-10-02", "transit", "胡志明 ✈ 大叻 · 山城初见", "✈️",
+      "上午退房飞大叻（~50min），下午春香湖散步+夜市。换上外套！大叻比胡志明凉 10 度。",
+      { temp: "胡志明 25~32℃ / 大叻 14~22℃（明显转凉）", rain: "大叻 10 月雨季，午后阵雨", tip: "温差大，下飞机就加外套；山路易晕车，提前吃药。" });
     D["2026-10-02"].activities = [
-      act({ start: "08:00", end: "09:00", title: "早餐 + 退房", type: "food", status: "confirmed" }),
-      act({ start: "09:30", end: "10:00", title: "酒店 → SGN 机场", type: "transit", transport: "Grab 约 30~45min", cost: 60, status: "idea" }),
-      act({ start: "11:30", end: "12:30", title: "✈ 胡志明 SGN → 富国岛 PQC", type: "flight", flight: { airline: "越捷 / 越南航空（示例）", flightNo: "待核实", from: "SGN", to: "PQC", baggage: "待核实" }, cost: 600, currency: "CNY", booked: false, status: "idea", note: "岛内短飞 ~1h；行李额度注意廉航" }),
-      act({ start: "13:00", end: "13:30", title: "富国岛机场 → 酒店（接驳）", type: "transit", lat: 10.1700, lng: 103.9933, transport: "酒店接驳 / Grab", cost: 0, note: "提前邮件预约免费接驳；或 Grab 约 15 万 VND", status: "idea" }),
-      act({ start: "14:00", end: "14:30", title: "酒店入住 + 午餐", type: "hotel", status: "confirmed" }),
-      act({ start: "15:00", end: "17:30", title: "长滩 Bãi Dài 发呆 + 游泳", type: "beach", lat: 10.2089, lng: 103.9356, location: "长滩 Long Beach", note: "日落方向最佳；带浴巾、防晒", status: "confirmed" }),
-      act({ start: "17:30", end: "18:30", title: "Dinh Cau 灯塔日落", type: "sightseeing", lat: 10.2217, lng: 103.9650, location: "Dinh Cau 岩石庙 & 灯塔", note: "富国岛标志性日落点", status: "idea" }),
-      act({ start: "19:00", end: "21:00", title: "Dinh Cau 夜市海鲜晚餐", type: "food", lat: 10.2217, lng: 103.9645, location: "富国岛夜市", cost: 200, note: "现挑海鲜代加工；现金为主", status: "idea" })
+      act({ start: "07:30", end: "08:30", title: "早餐 + 退房", type: "food", status: "confirmed" }),
+      act({ start: "09:00", end: "09:30", title: "酒店 → SGN 机场", type: "transit", transport: "Grab 约 30~45min", cost: 60, status: "idea" }),
+      act({ start: "10:30", end: "11:20", title: "✈ 胡志明 SGN → 大叻 DLI（待订）", type: "flight", flight: { airline: "越捷 / 越南航空（待订）", flightNo: "待订", from: "SGN", to: "DLI", baggage: "待核实" }, cost: 500, currency: "CNY", booked: false, status: "idea", note: "飞 ~50min；山区机场能见度低时可能延误" }),
+      act({ start: "12:00", end: "13:00", title: "联庆机场 → 大叻市区（35km 山路）", type: "transit", lat: 11.7175, lng: 108.3642, transport: "机场巴士 / 拼车 / 包车", cost: 50, note: "山路约 40min；机场大巴便宜", status: "idea" }),
+      act({ start: "13:30", end: "14:30", title: "酒店入住 + 午餐（火锅/米线）", type: "hotel", status: "confirmed" }),
+      act({ start: "15:00", end: "17:00", title: "春香湖 Xuan Huong 湖边散步", type: "sightseeing", lat: 11.9430, lng: 108.4400, cost: 40, note: "清晨湖面有雾，很美", status: "idea" }),
+      act({ start: "17:30", end: "19:00", title: "大叻夜市 + 烤玉米米饼（大叻披萨）", type: "food", lat: 11.9450, lng: 108.4410, cost: 60, note: "试 bánh tráng nướng，大叻灵魂小吃", status: "idea" })
     ];
 
-    // 10/3 富国岛 D2 出海
-    day("2026-10-03", "phuquoc", "富国岛 D2 · 南岛出海 + 落日", "🚤",
-      "出海跳岛一日（4 岛 / 钓鱼 + 浮潜），傍晚返程看日落，夜海鲜续摊。",
-      { temp: "26~31℃", rain: "海上天气多变，如风浪大会取消", tip: "晕船药提前 30min 吃；浮潜面镜可自带更卫生。" });
-    D["2026-10-03"].activities = [
-      act({ start: "08:00", end: "08:30", title: "酒店早餐", type: "food", status: "confirmed" }),
-      act({ start: "09:00", end: "16:00", title: "出海 4 岛一日游（浮潜+海钓+午餐）", type: "activity", lat: 10.235, lng: 103.985, location: "An Thoi 群岛 / May Rut 岛", cost: 350, currency: "CNY", note: "携程/Klook 预订含午餐；含 May Rut、Gam Ghi、Hon Thom", link: "", booked: false, status: "idea" }),
-      act({ start: "16:30", end: "18:00", title: "Sao Beach 星沙滩看日落", type: "beach", lat: 10.2333, lng: 103.9833, location: "Bãi Sao 星沙滩", note: "白沙滩；可能人多，挑东侧人少", status: "idea" }),
-      act({ start: "19:00", end: "21:00", title: "晚餐：夜市续摊 / 春卷 + 滴漏咖啡", type: "food", location: "Duong Dong 镇", cost: 120, status: "idea" })
-    ];
-
-    // 10/4 富国岛 D3 北岛乐园
-    day("2026-10-04", "phuquoc", "富国岛 D3 · 北岛乐园 / 星沙滩", "🎢",
-      "备选两套：A 北岛 VinWonders 乐园 + 缆车；B 慢节奏星沙滩 + 鱼露工厂。投票决定。",
-      { temp: "26~31℃", rain: "室内乐园雨天友好", tip: "VinWonders + 世界最长跨海缆车套票更划算。" });
-    D["2026-10-04"].activities = [
-      act({ start: "09:00", end: "15:00", title: "【备选 A】VinWonders 乐园 + 跨海缆车", type: "activity", lat: 10.3789, lng: 103.9922, location: "VinWonders Phu Quoc + Hon Thom 缆车", cost: 300, currency: "CNY", note: "世界最长跨海缆车 7.9km，雨天可玩室内乐园", booked: false, status: "idea" }),
-      act({ start: "15:00", end: "17:00", title: "【备选 B】鱼露工厂 / Sim 酒庄 慢游", type: "sightseeing", note: "了解富国岛特产；适合不爱乐园的人", status: "idea" }),
-      act({ start: "17:30", end: "18:30", title: "Ong Lang 海滩日落", type: "beach", lat: 10.2400, lng: 103.9300, location: "Ong Lang Beach", status: "idea" }),
-      act({ start: "19:30", end: "21:30", title: "告别晚宴：海景餐厅", type: "food", cost: 250, status: "idea" })
-    ];
-
-    // 10/5 富国岛 → 大叻（经胡志明中转，全天移动）
-    day("2026-10-05", "transit", "富国岛 ✈ 胡志明 ✈ 大叻 · 全天移动", "🛫",
-      "富国岛没有直飞大叻，需经胡志明中转。建议买联程票或留足中转时间（≥2.5h）。当天以移动为主，到大叻已是傍晚。",
-      { temp: "富国岛 26~31℃ / 胡志明 25~32℃ / 大叻 14~22℃（明显转凉）", rain: "山区午后阵雨", tip: "下飞机就加外套！山路易晕车，提前吃药。" });
-    D["2026-10-05"].activities = [
-      act({ start: "07:30", end: "08:30", title: "酒店早餐 + 退房", type: "food", status: "confirmed" }),
-      act({ start: "09:00", end: "09:30", title: "酒店 → 富国岛机场", type: "transit", transport: "酒店接驳 / Grab", cost: 0, status: "idea" }),
-      act({ start: "10:30", end: "11:30", title: "✈ 富国岛 PQC → 胡志明 SGN", type: "flight", flight: { airline: "越捷 / 越南航空（示例）", flightNo: "待核实", from: "PQC", to: "SGN", baggage: "待核实" }, cost: 600, currency: "CNY", booked: false, status: "idea", note: "岛内短飞 ~1h" }),
-      act({ start: "11:30", end: "14:30", title: "SGN 中转（≥2.5h 缓冲）+ 机场午餐", type: "airport", location: "新山一机场", note: "如非联程需重新办理登机；机场内有餐厅", status: "confirmed" }),
-      act({ start: "15:00", end: "15:50", title: "✈ 胡志明 SGN → 大叻 Lien Khuong DLI", type: "flight", flight: { airline: "越捷 / Bamboo（示例）", flightNo: "待核实", from: "SGN", to: "DLI", baggage: "待核实" }, cost: 500, currency: "CNY", booked: false, status: "idea", note: "飞 ~50min；山区机场能见度低时可能延误" }),
-      act({ start: "16:30", end: "17:30", title: "联庆机场 → 大叻市区（35km 山路）", type: "transit", lat: 11.7175, lng: 108.3642, transport: "机场巴士 / 拼车 / 包车", cost: 50, note: "山路约 40min；机场大巴便宜", status: "idea" }),
-      act({ start: "18:00", end: "19:00", title: "酒店入住 + 简餐（火锅/米线）", type: "hotel", status: "confirmed" }),
-      act({ start: "19:30", end: "21:00", title: "春香湖夜散步 + 大叻夜市烤玉米米饼", type: "food", lat: 11.9450, lng: 108.4410, cost: 60, note: "试 bánh tráng nướng（大叻披萨）", status: "idea" })
-    ];
-
-    // 10/6 大叻 D1 · 童话建筑 + 火车站
-    day("2026-10-06", "dalat", "大叻 D1 · 童话建筑 + 火车站", "🚂",
+    // 10/3 大叻 D2 · 童话建筑 + 火车站
+    day("2026-10-03", "dalat", "大叻 D2 · 童话建筑 + 火车站", "🚂",
       "一天打卡大叻标志性建筑：疯狂屋、火车站、保大行宫、玛丽修道院，傍晚松林咖啡。",
       { temp: "14~22℃", rain: "10 月午后阵雨", tip: "早晚凉，备薄外套/卫衣；紫外线仍强。" });
-    D["2026-10-06"].activities = [
+    D["2026-10-03"].activities = [
       act({ start: "07:30", end: "08:30", title: "酒店早餐 + 山景咖啡", type: "food", status: "confirmed" }),
       act({ start: "09:00", end: "11:00", title: "疯狂屋 Crazy House", type: "sightseeing", lat: 11.9333, lng: 108.4360, cost: 40, note: "怪诞建筑，像走进童话；适合拍照", status: "idea" }),
       act({ start: "11:15", end: "12:30", title: "大叻火车站 Da Lat Station", type: "sightseeing", lat: 11.9383, lng: 108.4283, cost: 30, note: "复古火车头，可乘短途观光火车到 Trai Mat", status: "idea" }),
@@ -167,11 +128,11 @@
       act({ start: "18:00", end: "20:00", title: "晚餐 + 大叻酸奶 / 草莓甜品", type: "food", cost: 80, status: "idea" })
     ];
 
-    // 10/7 大叻 D2 · 禅院缆车 + 瀑布
-    day("2026-10-07", "dalat", "大叻 D2 · 禅院缆车 + 瀑布", "🌳",
+    // 10/4 大叻 D3 · 禅院缆车 + 瀑布
+    day("2026-10-04", "dalat", "大叻 D3 · 禅院缆车 + 瀑布", "🌳",
       "竹林禅院 + 单线缆车俯瞰松林，下午 Datanla 瀑布，傍晚 Langbiang 看云海（备选）。",
       { temp: "14~22℃", rain: "山区午后阵雨", tip: "缆车雾大可能停运，预留替代方案。" });
-    D["2026-10-07"].activities = [
+    D["2026-10-04"].activities = [
       act({ start: "08:00", end: "09:00", title: "早餐", type: "food", status: "confirmed" }),
       act({ start: "09:30", end: "12:00", title: "竹林禅院 Truc Lam + 凤凰山缆车", type: "sightseeing", lat: 11.9630, lng: 108.4530, cost: 80, note: "亚洲最长单线缆车之一，俯瞰松林湖景", status: "idea" }),
       act({ start: "12:30", end: "14:00", title: "午餐：山景餐厅", type: "food", cost: 80, status: "idea" }),
@@ -180,58 +141,105 @@
       act({ start: "19:30", end: "21:00", title: "晚餐 + 大叻热红酒（大叻特色）", type: "food", cost: 120, status: "idea" })
     ];
 
-    // 10/8 大叻 D3 · 慢节奏收尾
-    day("2026-10-08", "dalat", "大叻 D3 · 慢节奏收尾 + 收拾行李", "🍃",
-      "最后一天放慢：春香湖晨步、咖啡馆泡一下、逛花园。下午回酒店收拾行李，早睡为返程养精蓄锐。",
-      { temp: "14~22℃", rain: "山区午后阵雨", tip: "明天要赶飞机，今晚别熬太晚。" });
-    D["2026-10-08"].activities = [
+    // 10/5 大叻 D4 · 慢节奏收尾
+    day("2026-10-05", "dalat", "大叻 D4 · 慢节奏收尾", "🍃",
+      "大叻有 4 天，最后一天放慢：春香湖晨步、咖啡馆泡一下、逛花园。为明天去富国岛养精蓄锐。",
+      { temp: "14~22℃", rain: "山区午后阵雨", tip: "明天要中转去富国岛，今晚早点休息。" });
+    D["2026-10-05"].activities = [
       act({ start: "07:00", end: "08:30", title: "春香湖晨步 + 山景咖啡馆早餐", type: "food", lat: 11.9430, lng: 108.4400, cost: 50, note: "清晨湖面有雾，很美", status: "idea" }),
       act({ start: "09:30", end: "12:00", title: "Big Rose Garden / Trai Mat 花园慢游", type: "sightseeing", lat: 11.9100, lng: 108.4700, cost: 30, note: "大叻是花城，适合拍照", status: "idea" }),
       act({ start: "12:30", end: "14:00", title: "午餐：大叻特色 lẩu bò（牛肉火锅）", type: "food", cost: 90, status: "idea" }),
-      act({ start: "15:00", end: "17:00", title: "回酒店收拾行李 + 下午茶休整", type: "prep", note: "理清明天返程要带的、液体托运、贵重物品", status: "confirmed" }),
-      act({ start: "18:00", end: "20:00", title: "告别大叻晚餐：法式山景餐厅", type: "food", lat: 11.9420, lng: 108.4390, cost: 200, note: "山景 + 落日，约会感收尾", status: "idea" }),
-      act({ start: "20:30", end: "21:30", title: "早点回酒店休息，为返程养精蓄锐", type: "prep", status: "confirmed" })
+      act({ start: "15:00", end: "17:00", title: "咖啡馆下午茶 + 收拾行李", type: "prep", note: "理清明天去富国岛要带的", status: "confirmed" }),
+      act({ start: "18:00", end: "20:00", title: "晚餐：法式山景餐厅（约会感）", type: "food", lat: 11.9420, lng: 108.4390, cost: 200, note: "山景 + 落日", status: "idea" })
     ];
 
-    // 10/9 返程 大叻 → 胡志明 → 上海
-    day("2026-10-09", "transit", "大叻 → 胡志明 → 上海 · 返程", "🛬",
-      "上午大叻飞胡志明，下午胡志明飞上海。留足中转时间（≥3h），国际段建议提前值机。",
-      { temp: "大叻 14~22℃ / 胡志明 25~32℃", rain: "可能阵雨", tip: "返程国际段预留 ≥3h 中转；退税/购物留时间。" });
+    // 10/6 大叻 → 胡志明 → 富国岛（中转，全天移动；住富国岛）
+    day("2026-10-06", "transit", "大叻 ✈ 胡志明 ✈ 富国岛 · 全天移动", "🛫",
+      "大叻没有直飞富国岛，需经胡志明中转。建议买联程票（DLI→SGN→PQC）或留足中转时间（≥2.5h）。到大叻...到富国岛估计下午了。",
+      { temp: "大叻 14~22℃ / 富国岛 26~31℃（回暖）", rain: "富国岛午后可能阵雨", tip: "换回夏装！防晒霜、人字拖、泳衣随身。" });
+    D["2026-10-06"].activities = [
+      act({ start: "07:30", end: "08:30", title: "早餐 + 退房", type: "food", status: "confirmed" }),
+      act({ start: "09:00", end: "09:30", title: "酒店 → 联庆机场", type: "transit", transport: "拼车/包车", cost: 50, status: "idea" }),
+      act({ start: "10:30", end: "11:30", title: "✈ 大叻 DLI → 胡志明 SGN（待订）", type: "flight", flight: { airline: "越捷 / 越南航空（待订）", flightNo: "待订", from: "DLI", to: "SGN", baggage: "待核实" }, cost: 500, currency: "CNY", booked: false, status: "idea", note: "飞 ~50min" }),
+      act({ start: "11:30", end: "14:30", title: "SGN 中转（≥2.5h 缓冲）+ 机场午餐", type: "airport", location: "新山一机场", note: "建议买联程票行李直挂；非联程需重新办登机", status: "confirmed" }),
+      act({ start: "15:00", end: "16:00", title: "✈ 胡志明 SGN → 富国岛 PQC（待订）", type: "flight", flight: { airline: "越捷 / 越南航空（待订）", flightNo: "待订", from: "SGN", to: "PQC", baggage: "待核实" }, cost: 600, currency: "CNY", booked: false, status: "idea", note: "岛内短飞 ~1h" }),
+      act({ start: "16:30", end: "17:00", title: "富国岛机场 → 酒店（接驳）", type: "transit", lat: 10.1700, lng: 103.9933, transport: "酒店接驳 / Grab", cost: 0, note: "提前邮件预约免费接驳", status: "idea" }),
+      act({ start: "17:30", end: "18:30", title: "酒店入住 + 长滩看日落", type: "beach", lat: 10.2089, lng: 103.9356, location: "长滩 Long Beach", note: "日落方向最佳", status: "confirmed" }),
+      act({ start: "19:00", end: "21:00", title: "Dinh Cau 夜市海鲜晚餐", type: "food", lat: 10.2217, lng: 103.9645, location: "富国岛夜市", cost: 200, note: "现挑海鲜代加工；现金为主", status: "idea" })
+    ];
+
+    // 10/7 富国岛 D2 · 出海 + 日落（住富国岛，第2晚）
+    day("2026-10-07", "phuquoc", "富国岛 D2 · 出海跳岛 + 落日", "🚤",
+      "出海跳岛一日（4 岛 / 钓鱼 + 浮潜），傍晚返程看日落。富国岛有 2.5 天，节奏舒服。",
+      { temp: "26~31℃", rain: "海上天气多变，如风浪大会取消", tip: "晕船药提前 30min 吃；浮潜面镜可自带更卫生。" });
+    D["2026-10-07"].activities = [
+      act({ start: "08:00", end: "08:30", title: "酒店早餐", type: "food", status: "confirmed" }),
+      act({ start: "09:00", end: "16:00", title: "出海 4 岛一日游（浮潜+海钓+午餐）", type: "activity", lat: 10.235, lng: 103.985, location: "An Thoi 群岛 / May Rut 岛", cost: 350, currency: "CNY", note: "携程/Klook 预订含午餐；含 May Rut、Gam Ghi、Hon Thom", link: "", booked: false, status: "idea" }),
+      act({ start: "16:30", end: "18:00", title: "Sao Beach 星沙滩看日落 / Dinh Cau 灯塔", type: "beach", lat: 10.2333, lng: 103.9833, location: "Bãi Sao 星沙滩 / Dinh Cau 灯塔", note: "白沙滩日落；富国岛标志性日落点", status: "idea" }),
+      act({ start: "19:00", end: "21:00", title: "晚餐：夜市海鲜续摊", type: "food", lat: 10.2217, lng: 103.9645, location: "富国岛夜市", cost: 150, note: "现挑海鲜代加工", status: "idea" })
+    ];
+
+    // 10/8 富国岛 D3 · 北岛乐园 / 星沙滩（住富国岛，第3晚）
+    day("2026-10-08", "phuquoc", "富国岛 D3 · 北岛乐园 / 星沙滩", "🎢",
+      "备选两套：A 北岛 VinWonders 乐园 + 缆车；B 慢节奏星沙滩 + 买伴手礼。晚上收拾行李，明天返程。",
+      { temp: "26~31℃", rain: "室内乐园雨天友好", tip: "VinWonders + 世界最长跨海缆车套票更划算。明天三段连飞，今晚早点收行李。" });
+    D["2026-10-08"].activities = [
+      act({ start: "08:00", end: "08:30", title: "酒店早餐", type: "food", status: "confirmed" }),
+      act({ start: "09:00", end: "15:00", title: "【备选 A】VinWonders 乐园 + 跨海缆车", type: "activity", lat: 10.3789, lng: 103.9922, location: "VinWonders Phu Quoc + Hon Thom 缆车", cost: 300, currency: "CNY", note: "世界最长跨海缆车 7.9km，雨天可玩室内乐园", booked: false, status: "idea" }),
+      act({ start: "15:00", end: "17:00", title: "【备选 B】Ong Lang 海滩 + 买伴手礼（鱼露、咖啡豆、Sim 酒）", type: "beach", lat: 10.2400, lng: 103.9300, note: "富国岛特产：鱼露、Sim 酒、咖啡", status: "idea" }),
+      act({ start: "17:30", end: "18:30", title: "长滩最后一次日落", type: "beach", lat: 10.2089, lng: 103.9356, location: "长滩 Long Beach", note: "富国岛最后一晚的日落", status: "idea" }),
+      act({ start: "19:00", end: "21:00", title: "告别富国岛晚餐：海景餐厅", type: "food", cost: 250, note: "海岛最后一晚，吃好点", status: "idea" }),
+      act({ start: "21:00", end: "22:00", title: "回酒店收拾行李（明天三段连飞返程）", type: "prep", status: "confirmed", note: "理清明天要带的、液体托运、贵重物品随身" })
+    ];
+
+    // 10/9 返程 富国岛 → 胡志明 → 上海（三段连飞，已定 VJ3900）
+    day("2026-10-09", "transit", "富国岛 → 胡志明 → 上海 · 三段连飞返程", "🛬",
+      "⚠ 今天三段连飞：富国岛→胡志明→上海。务必选富国岛上午早班机，与 VJ3900 预留 ≥3h 中转。任何一段延误都可能赶不上国际段，建议买联程或留足缓冲。",
+      { temp: "富国岛 26~31℃ / 胡志明 25~32℃", rain: "可能阵雨", tip: "⚠ 返程风险日：国际段值机排队久，提前 3~4h 到 SGN；液体托运提前处理好。" });
     D["2026-10-09"].activities = [
-      act({ start: "07:00", end: "08:00", title: "早餐 + 退房 + 最后行李检查", type: "prep", status: "confirmed" }),
-      act({ start: "08:30", end: "09:15", title: "市区 → 联庆机场", type: "transit", transport: "拼车/包车", cost: 50, status: "idea" }),
-      act({ start: "10:30", end: "11:20", title: "✈ 大叻 DLI → 胡志明 SGN", type: "flight", flight: { airline: "示例", flightNo: "待核实", from: "DLI", to: "SGN" }, cost: 500, currency: "CNY", booked: false, status: "idea" }),
-      act({ start: "11:30", end: "15:00", title: "SGN 中转（≥3h 缓冲）+ 免税店", type: "airport", location: "新山一机场", note: "可在机场免税店/休息室；预留国际段值机", status: "confirmed" }),
-      act({ start: "15:00", end: "", title: "✈ 胡志明 SGN → 上海 PVG", type: "flight", flight: { airline: "中国东方航空（示例）", flightNo: "待核实", from: "SGN", to: "PVG" }, cost: 2600, currency: "CNY", booked: false, status: "idea", note: "飞约 4.5h，抵达上海约 19:30（北京时间）" }),
-      act({ start: "19:30", end: "21:00", title: "🛬 抵达上海浦东 → 回家", type: "transit", transport: "磁悬浮 / 地铁 / 打车", cost: 120, status: "confirmed", note: "回家卸行李，旅程圆满结束 🎉" })
+      act({ start: "07:00", end: "08:00", title: "早餐 + 退房 + 最后行李检查", type: "prep", status: "confirmed", note: "⚠ 液体托运、充电宝随身、护照签证齐" }),
+      act({ start: "08:00", end: "08:30", title: "酒店 → 富国岛机场", type: "transit", transport: "酒店接驳 / Grab", cost: 0, status: "idea" }),
+      act({ start: "09:30", end: "10:30", title: "✈ 富国岛 PQC → 胡志明 SGN（待订·选早班！）", type: "flight", flight: { airline: "越捷 / 越南航空（待订）", flightNo: "待订", from: "PQC", to: "SGN", baggage: "待核实" }, cost: 600, currency: "CNY", booked: false, status: "idea", note: "⚠ 必须选上午早班机，为国际段留 ≥3h 中转" }),
+      act({ start: "11:00", end: "16:00", title: "SGN 中转（≥3h 缓冲）+ 免税店/休息", type: "airport", location: "新山一机场 T2", note: "⚠ 国际段值机排队久；可在机场寄存行李后逛免税店", status: "confirmed" }),
+      act({ start: "16:00", end: "20:00", title: "国际段值机 + 安检 + 出境", type: "airport", location: "新山一机场 T2", note: "提前值机；退税办理", status: "confirmed" }),
+      act({ start: "20:00", end: "01:00", title: "✈ VJ3900 胡志明 SGN → 上海 PVG", type: "flight", flight: { airline: "越捷航空", flightNo: "VJ3900", from: "SGN", to: "PVG", cabin: "经济", baggage: "待核实" }, cost: 2600, currency: "CNY", booked: true, status: "confirmed", note: "已定 ✅ 飞行约 4h。越南慢中国 1h，抵达上海约 10/10 01:00（北京时间）。时刻以官网为准。" }),
+      act({ start: "01:00", end: "02:30", title: "🛬 抵达上海浦东 → 回家 🎉", type: "transit", transport: "磁悬浮（已停运则打车）/ 地铁 / 打车", cost: 120, status: "confirmed", note: "凌晨到家，旅程圆满结束" })
     ];
 
     s.itinerary = D;
 
-    /* ---------- 酒店库 ---------- */
+    /* ---------- 酒店库（全部已订 ✅） ---------- */
     s.hotels = [
-      { id: "h-pq1", name: "富国岛长滩万豪度假酒店（示例）", city: "phuquoc", status: "shortlist",
-        dates: "10/2–10/5（3 晚）", price: 1200, currency: "CNY", roomType: "园景豪华房",
-        breakfast: "含双早", cancel: "入住前 3 天免费取消", checkIn: "14:00", checkOut: "12:00",
-        lat: 10.2070, lng: 103.9360, link: "", booked: false, owner: "b",
-        rating: { a: 5, b: 4 }, review: "沙滩+落日方向，度假感拉满；离机场约 15min。",
-        note: "价格/房型为示例，需到 Booking/Agoda 核实实时价。",
-        updatedAt: "2026-08-10T12:00:00Z", updatedBy: "b" },
-      { id: "h-pq2", name: "富国岛 Vinpearl 度假世界（示例）", city: "phuquoc", status: "shortlist",
-        dates: "10/2–10/5", price: 900, currency: "CNY", roomType: "海景房",
-        breakfast: "含早", cancel: "待核实", checkIn: "14:00", checkOut: "12:00",
-        lat: 10.3780, lng: 103.9920, link: "", booked: false, owner: "b",
-        rating: { a: 4, b: 5 }, review: "北岛，近 VinWonders，适合乐园日；离夜市远。" },
-      { id: "h-hcmc1", name: "胡志明西贡中央邮局附近精品酒店（示例）", city: "hcmc", status: "shortlist",
-        dates: "9/30–10/2（2 晚，含红眼抵达当晚）", price: 500, currency: "CNY", roomType: "高级双床",
-        breakfast: "含早", cancel: "入住前 1 天", checkIn: "14:00", checkOut: "12:00",
-        lat: 10.7760, lng: 106.6970, link: "", booked: false, owner: "b",
-        rating: { a: 5, b: 5 }, review: "步行可达红教堂/邮局/统一宫，地段无敌。" },
-      { id: "h-dl1", name: "大叻法式山坡别墅酒店（示例）", city: "dalat", status: "shortlist",
-        dates: "10/5–10/9（4 晚）", price: 400, currency: "CNY", roomType: "阁楼房",
-        breakfast: "含早", cancel: "免费取消", checkIn: "14:00", checkOut: "12:00",
-        lat: 11.9400, lng: 108.4380, link: "", booked: false, owner: "b",
-        rating: { a: 4, b: 4 }, review: "殖民风别墅，松林景观，离春香湖近；无电梯注意楼层。" }
+      { id: "h-1", name: "银地西尔酒店 Silverland Yen", city: "hcmc", status: "confirmed", booked: true,
+        dates: "9/30（1 晚，红眼抵达）", price: 525, currency: "CNY", roomType: "精品房（备注高楼层+late check-in）",
+        breakfast: "含早", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 10.7719, lng: 106.6989, link: "", owner: "b",
+        rating: { a: 5, b: 5 }, review: "滨城市场旁，第一郡正核心，景点步行全可达；员工服务 9.8 分；屋顶泳池。红眼抵达性价比之选。" },
+      { id: "h-2", name: "西贡日航酒店 Hotel Nikko Saigon", city: "hcmc", status: "confirmed", booked: true,
+        dates: "10/1（1 晚）", price: 900, currency: "CNY", roomType: "豪华房",
+        breakfast: "含早", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 10.7563, lng: 106.6980, link: "", owner: "b",
+        rating: { a: 5, b: 5 }, review: "五星豪华，评分 9.4；离机场较近。10/1 玩一天回来好好享受一晚。和银地西尔同在第一郡，搬家约 5-10 分钟车程。" },
+      { id: "h-3", name: "NIA Hotel 大叻", city: "dalat", status: "confirmed", booked: true,
+        dates: "10/2–10/3（2 晚）", price: 300, currency: "CNY", roomType: "舒适房（要空间大的房型）",
+        breakfast: "含早（现做越南菜+鲜榨果汁）", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 11.9460, lng: 108.4310, link: "", owner: "b",
+        rating: { a: 5, b: 4 }, review: "2024 新开业，携程 4.9 分；市中心，逛景点/夜市方便。⚠ 卫生间偏小，订房备注要大房型。" },
+      { id: "h-4", name: "合梅森精品住宿及咖啡馆 Hè Maison", city: "dalat", status: "confirmed", booked: true,
+        dates: "10/4–10/5（2 晚）", price: 350, currency: "CNY", roomType: "精品房",
+        breakfast: "含早（带咖啡馆）", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 11.9350, lng: 108.4410, link: "", owner: "b",
+        rating: { a: 5, b: 5 }, review: "法式精品，山坡上，浪漫氛围+咖啡馆+鸡尾酒吧，适合情侣慢节奏收尾。⚠ 隔音一般；有机场接送服务。" },
+      { id: "h-5", name: "富国岛萨林达度假酒店 Salinda Resort", city: "phuquoc", status: "confirmed", booked: true,
+        dates: "10/6–10/7（2 晚）", price: 1000, currency: "CNY", roomType: "豪华海景房",
+        breakfast: "含双早", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 10.2120, lng: 103.9630, link: "", owner: "b",
+        rating: { a: 5, b: 5 }, review: "长滩五星级度假酒店，沙滩+落日方向；含免费机场接驳。" },
+      { id: "h-6", name: "富国岛 JW 万豪度假酒店 JW Marriott Phu Quoc", city: "phuquoc", status: "confirmed", booked: true,
+        dates: "10/8（1 晚，最后升级享受）", price: 1800, currency: "CNY", roomType: "豪华园景/海景房",
+        breakfast: "含双早", cancel: "依预订政策", checkIn: "14:00", checkOut: "12:00",
+        lat: 10.3970, lng: 103.9780, link: "", owner: "b",
+        rating: { a: 5, b: 5 }, review: "北岛顶级度假酒店，建筑设计大奖；最后一晚好好享受。⚠ 在北岛，10/9 退房去机场预留充足时间。" }
     ];
 
     /* ---------- 餐厅库 ---------- */
@@ -312,53 +320,47 @@
 
     /* ---------- 交通 / 预订中心 ---------- */
     s.transport = [
-      { id: "t-1", type: "flight", title: "国际段去程：上海 PVG → 胡志明 SGN", date: "2026-09-30",
-        airline: "中国东方航空（示例）", confirmNo: "待预订", platform: "航司官网 / 携程",
+      { id: "t-1", type: "flight", title: "✅ 国际段去程：上海 PVG → 胡志明 SGN（HO1327）", date: "2026-09-30",
+        airline: "吉祥航空 HO1327", confirmNo: "已定 ✅", platform: "吉祥航空官网 / 携程",
         amount: 2600, currency: "CNY", baggage: "1×23kg 托运 + 7kg 随身（待核实）",
-        deadline: "建议出发前 3 个月订", cancelRule: "依舱位（待核实）", voucherLink: "",
-        booked: false, owner: "b", status: "todo",
-        recommendation: "首选：东航/南航直飞（约 4.5h）。备选：经香港/广州转机（更便宜但耗时 +2~3h）。风险：国庆旺季票价高，早订。",
-        risk: "国庆假期机票紧俏且贵；直飞班次待核实。" },
-      { id: "t-2", type: "flight", title: "岛内段：胡志明 SGN → 富国岛 PQC", date: "2026-10-02",
-        airline: "越捷 / 越南航空（示例）", confirmNo: "待预订", platform: "越捷官网 / Skyscanner",
-        amount: 600, currency: "CNY", baggage: "廉航注意单独购买（待核实）",
+        deadline: "已出票", cancelRule: "依舱位（待核实）", voucherLink: "",
+        booked: true, owner: "b", status: "done",
+        recommendation: "已定 HO1327，21:05 PVG 起飞 → 00:20+1 SGN 到达，飞行 4h15min。时刻以官网为准。",
+        risk: "国庆旺季；红眼航班抵达凌晨，需订当晚酒店。" },
+      { id: "t-2", type: "flight", title: "岛内段：胡志明 SGN → 大叻 DLI（待订）", date: "2026-10-02",
+        airline: "越捷 / 越南航空（待订）", confirmNo: "待预订", platform: "越捷官网 / Skyscanner",
+        amount: 500, currency: "CNY", baggage: "廉航注意单独购买（待核实）",
         deadline: "提前 2~4 周", cancelRule: "廉航一般不可退", voucherLink: "",
         booked: false, owner: "b", status: "todo",
-        recommendation: "首选：越南航空含行李。备选：越捷廉航（便宜但行李另算）。预留：1.5h 提前到机场。飞 ~1h。",
-        risk: "廉航行李额度易超，现场罚款贵。" },
-      { id: "t-3", type: "flight", title: "岛内段：富国岛 PQC → 胡志明 SGN（中转去大叻）", date: "2026-10-05",
-        airline: "越捷 / 越南航空（示例）", confirmNo: "待预订", platform: "航司官网",
+        recommendation: "首选：越南航空含行李。备选：越捷廉航（便宜但行李另算）。飞 ~50min。预留：联庆机场→市区 40min 山路。",
+        risk: "山区机场能见度低易延误；廉航行李额度易超。" },
+      { id: "t-3", type: "flight", title: "岛内段：大叻 DLI → 胡志明 SGN → 富国岛 PQC（中转·待订）", date: "2026-10-06",
+        airline: "越捷 / 越南航空（待订）", confirmNo: "待预订", platform: "航司官网",
+        amount: 1100, currency: "CNY", baggage: "待核实", deadline: "提前 2~4 周",
+        cancelRule: "依航司", voucherLink: "", booked: false, owner: "b", status: "todo",
+        recommendation: "⚠ 大叻↔富国岛无直飞，必须经胡志明中转。首选：买 DLI→SGN→PQC 联程票（行李直挂）。预留中转 ≥2.5h。",
+        risk: "非联程需重新办登机+取行李；全天在路上。" },
+      { id: "t-4", type: "flight", title: "岛内段：富国岛 PQC → 胡志明 SGN（待订）", date: "2026-10-08",
+        airline: "越捷 / 越南航空（待订）", confirmNo: "待预订", platform: "航司官网",
         amount: 600, currency: "CNY", baggage: "待核实", deadline: "提前 2~4 周",
         cancelRule: "依航司", voucherLink: "", booked: false, owner: "b", status: "todo",
-        recommendation: "首选：买 PQC→SGN→DLI 联程票（如航司支持）。预留中转 ≥2.5h。",
-        risk: "非联程需重新办登机；行李重提。" },
-      { id: "t-4", type: "flight", title: "岛内段：胡志明 SGN → 大叻 DLI", date: "2026-10-05",
-        airline: "越捷 / Bamboo（示例）", confirmNo: "待预订", platform: "航司官网",
-        amount: 500, currency: "CNY", baggage: "待核实", deadline: "提前 2~4 周",
-        cancelRule: "依航司", voucherLink: "", booked: false, owner: "b", status: "todo",
-        recommendation: "首选：飞机 ~50min。备选：胡志明卧铺大巴 ~7h（便宜但累、山路）。预留：联庆机场→市区 40min。",
-        risk: "山区机场能见度低易延误；行李托运等待。" },
-      { id: "t-5", type: "flight", title: "岛内段：大叻 DLI → 胡志明 SGN（中转返程）", date: "2026-10-09",
-        airline: "示例", confirmNo: "待预订", platform: "航司官网", amount: 500, currency: "CNY",
-        baggage: "待核实", deadline: "提前 2~4 周", cancelRule: "依航司", voucherLink: "",
-        booked: false, owner: "b", status: "todo",
-        recommendation: "上午班次，与返程国际段预留 ≥3h 中转。" },
-      { id: "t-6", type: "flight", title: "国际段返程：胡志明 SGN → 上海 PVG", date: "2026-10-09",
-        airline: "中国东方航空（示例）", confirmNo: "待预订", platform: "航司官网 / 携程",
-        amount: 2600, currency: "CNY", baggage: "1×23kg（待核实）", deadline: "建议出发前 3 个月",
-        cancelRule: "依舱位", voucherLink: "", booked: false, owner: "b", status: "todo",
-        recommendation: "下午班次，与岛内段预留 ≥3h。备选：经香港/广州/昆明转机。",
-        risk: "国庆返程同样紧俏。" },
-      { id: "t-7", type: "hotel", title: "酒店：胡志明 2 晚 + 富国岛 3 晚 + 大叻 4 晚", date: "2026-09-30",
-        confirmNo: "待预订", platform: "Booking / Agoda", amount: 5500, currency: "CNY",
-        deadline: "提前 1~2 个月，国庆房源紧", cancelRule: "选「免费取消」房型",
-        voucherLink: "", booked: false, owner: "b", status: "todo",
-        recommendation: "全部选含早 + 免费取消房型；胡志明选第一郡，富国岛选长滩，大叻选春香湖附近。" },
-      { id: "t-8", type: "insurance", title: "境外旅行保险（10 天）", date: "2026-09-29",
+        recommendation: "选傍晚班次，飞 ~1h 到胡志明，住一晚为明天返程做准备。",
+        risk: "廉航行李额度易超。" },
+      { id: "t-5", type: "flight", title: "✅ 国际段返程：胡志明 SGN → 上海 PVG（VJ3900）", date: "2026-10-09",
+        airline: "越捷航空 VJ3900", confirmNo: "已定 ✅", platform: "越捷官网 / 携程",
+        amount: 2600, currency: "CNY", baggage: "1×23kg（待核实）", deadline: "已出票",
+        cancelRule: "依舱位", voucherLink: "", booked: true, owner: "b", status: "done",
+        recommendation: "已定 VJ3900，~20:00 SGN 起飞 → ~01:00+1 PVG 到达，飞行约 4h。白天还能在胡志明逛。时刻以官网为准。",
+        risk: "国庆返程紧俏；红眼抵达上海凌晨。" },
+      { id: "t-6", type: "hotel", title: "✅ 酒店：9 晚全部已订（6 家酒店）", date: "2026-09-30",
+        confirmNo: "已订 ✅", platform: "Booking / Agoda / 官网", amount: 5875, currency: "CNY",
+        deadline: "已出确认", cancelRule: "依各酒店政策", voucherLink: "", booked: true, owner: "b", status: "done",
+        recommendation: "胡志明：银地西尔(9/30)+日航(10/1)；大叻：NIA(10/2-3)+合梅森(10/4-5)；富国岛：萨林达(10/6-7)+JW万豪(10/8)。" },
+      { id: "t-7", type: "insurance", title: "境外旅行保险（10 天）", date: "2026-09-29",
         confirmNo: "待购买", platform: "众安 / 平安 / 支付宝", amount: 80, currency: "CNY",
         deadline: "出发前购买即可", cancelRule: "生效前可退", voucherLink: "", booked: false,
         owner: "b", status: "todo", recommendation: "含医疗 + 意外 + 行李 + 航班延误，保额 ≥30 万。" },
-      { id: "t-9", type: "transfer", title: "接送机：富国岛机场 ↔ 酒店", date: "2026-10-02",
+      { id: "t-8", type: "transfer", title: "接送机：富国岛机场 ↔ 酒店", date: "2026-10-06",
         confirmNo: "邮件预约酒店接驳", platform: "酒店", amount: 0, currency: "CNY",
         deadline: "入住前邮件预约", cancelRule: "免费", voucherLink: "", booked: false,
         owner: "b", status: "todo", recommendation: "多数度假酒店免费接驳；备选 Grab。" },
@@ -435,7 +437,7 @@
 
     /* ---------- 变更日志示例 ---------- */
     s.changelog = [
-      { id: "log-1", time: "2026-08-11T12:00:00Z", user: "b", userName: "小行", action: "建立", entity: "全部", summary: "初始化示例行程：上海直飞胡志明往返" },
+      { id: "log-1", time: "2026-08-12T10:00:00Z", user: "b", userName: "小行", action: "建立", entity: "全部", summary: "更新路线+全部酒店已订：富国岛改3晚，10/9三段连飞返程" },
       { id: "log-2", time: "2026-08-11T12:05:00Z", user: "a", userName: "小爱", action: "编辑", entity: "旅行愿望", summary: "添加 5 条旅行愿望" }
     ];
 

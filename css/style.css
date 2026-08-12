@@ -174,10 +174,10 @@ textarea { resize: vertical; min-height: 60px; }
 .card.flush { padding: 0; overflow: hidden; }
 .card-title {
   display: flex; align-items: center; gap: 8px;
-  font-family: var(--serif); font-size: 1.05rem; font-weight: 600;
-  margin-bottom: 12px; color: var(--ink);
+  font-family: var(--sans); font-size: 1rem; font-weight: 600;
+  margin-bottom: 14px; color: var(--ink); letter-spacing: -0.01em;
 }
-.card-title .ico { font-size: 18px; }
+.card-title .ico { font-size: 16px; display: none; }  /* 默认隐藏装饰图标，保留语义 */
 .card-title .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 
 .grid { display: grid; gap: 14px; }

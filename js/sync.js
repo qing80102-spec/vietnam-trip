@@ -16,6 +16,7 @@ window.TripSync = (function () {
   var unsub = null;          // 取消监听的函数
   var connected = false;
   var writing = false;       // 正在把本地写云端（避免回环）
+  var _suppressRemote = false; // 临时抑制远端回拉（重置等场景）
   var onRemoteUpdate = null; // 收到远端更新时的回调
   var appId = "vietnam-trip";
   var roomId = (window.TRIP_ROOM_ID || "default");
@@ -47,6 +48,7 @@ window.TripSync = (function () {
           unsub = fsMod.onSnapshot(docRef,
             function (snap) {
               if (writing) return;          // 忽略自己刚写的回声
+              if (_suppressRemote) return;  // 重置等场景临时抑制远端回拉
               if (snap.exists()) {
                 var data = snap.data();
                 if (data && data.payload && onRemoteUpdate) {
@@ -69,11 +71,12 @@ window.TripSync = (function () {
 
   // 把本地状态推到云端（debounce）
   var pushTimer = null;
-  function push(state) {
+  function push(state, immediate) {
     if (!connected || !db) return;
     if (pushTimer) clearTimeout(pushTimer);
-    pushTimer = setTimeout(function () {
+    var doPush = function () {
       writing = true;
+      _suppressRemote = true;
       import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js").then(function (fsMod) {
         fsMod.setDoc(docRef, {
           payload: JSON.parse(JSON.stringify(state)),
@@ -81,9 +84,12 @@ window.TripSync = (function () {
           room: roomId
         }).then(function () {
           writing = false;
-        }).catch(function (e) { writing = false; console.warn("[sync] 写入失败", e); });
+          setTimeout(function () { _suppressRemote = false; }, 2000);
+        }).catch(function (e) { writing = false; _suppressRemote = false; console.warn("[sync] 写入失败", e); });
       });
-    }, 1500);  // 1.5s 防抖，避免频繁写
+    };
+    if (immediate) { doPush(); }
+    else { pushTimer = setTimeout(doPush, 1500); }
   }
 
   // 首次：若云端已有数据，用云端的；否则上传本地的

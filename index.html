@@ -105,7 +105,7 @@
           <!-- 负责人 -->
           <div class="card">
             <div class="card-title"><span class="ico">👫</span>两位旅行者<span class="right">
-              <button class="btn xs ghost" @click="inviteOpen=true">🔗 邀请</button>
+              <button class="btn xs ghost" @click="inviteOpen=true">邀请</button>
             </span></div>
             <div v-for="m in meta.members" :key="m.id" @click="openMemberEditor(m)"
                  style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);cursor:pointer;border-radius:8px;"
@@ -125,13 +125,13 @@
 
           <!-- 最近修改 -->
           <div class="card">
-            <div class="card-title"><span class="ico">📝</span>最近更新</div>
-            <div v-if="state.changelog.length===0" class="empty"><span class="ico">📭</span>暂无记录</div>
-            <div v-for="log in state.changelog.slice(0,6)" :key="log.id" style="display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px;">
-              <div style="font-size:16px;">{{ actionEmoji(log.action) }}</div>
+            <div class="card-title">最近更新</div>
+            <div v-if="state.changelog.length===0" class="empty">暂无记录</div>
+            <div v-for="log in state.changelog.slice(0,6)" :key="log.id" style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px;align-items:baseline;">
               <div style="flex:1;">
-                <div><b>{{ log.userName }}</b> {{ log.action }}了 <span class="badge gray">{{ log.entity }}</span></div>
-                <div style="font-size:11px;color:var(--ink-muted);">{{ log.summary }}</div>
+                <span style="color:var(--ink-muted);font-size:12px;">{{ log.action }} · </span><b>{{ log.entity }}</b>
+                <span style="color:var(--ink-soft);"> {{ log.summary }}</span>
+                <span style="color:var(--ink-muted);font-size:11px;"> · {{ log.userName }}</span>
               </div>
               <div style="font-size:11px;color:var(--ink-muted);white-space:nowrap;">{{ relTime(log.time) }}</div>
             </div>
@@ -158,7 +158,7 @@
 
         <!-- 旅行愿望 -->
         <div class="card">
-          <div class="card-title"><span class="ico">💫</span>这次旅行想实现什么<span class="right"><span style="font-size:11px;color:var(--ink-muted);">两人共同填写</span></span></div>
+          <div class="card-title">这次旅行想实现什么</div>
           <div style="display:flex;gap:8px;margin-bottom:12px;">
             <input v-model="newWish" placeholder="例如：在富国岛的海上日落里干一杯椰子🥥" @keyup.enter="addWish">
             <button class="btn primary" @click="addWish">＋ 添加</button>
@@ -188,7 +188,7 @@
             <b>升级到真·双人实时同步：</b>代码已在 <code>store.js</code> 预留 <code>push()</code> / <code>pull()</code> / <code>invite()</code> 三个接口。接入 Firebase / Supabase / 自建 WebSocket 后，把邀请链接发给对方即可在不同设备实时协同。
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-            <button class="btn" @click="inviteOpen=true">🔗 生成邀请链接</button>
+            <button class="btn" @click="inviteOpen=true">生成邀请链接</button>
             <button class="btn" @click="exportData">⬇ 导出 JSON 备份</button>
             <label class="btn" style="cursor:pointer;">⬆ 导入 JSON
               <input type="file" accept=".json" style="display:none;" @change="importData">
@@ -240,11 +240,11 @@
 
             <!-- 当日提示（可折叠） -->
             <div class="tip-box gold day-tip-collapse" @click="dayTipOpen=!dayTipOpen" style="display:flex;align-items:center;gap:6px;">
-              <span>🌤 {{ currentDay.weather.temp }} · {{ currentDay.weather.rain }}</span>
-              <span style="margin-left:auto;font-size:12px;color:var(--ink-muted);">{{ dayTipOpen?'收起 ▴':'展开 ⚠提示 ▾' }}</span>
+              <span>{{ currentDay.weather.temp }} · {{ currentDay.weather.rain }}</span>
+              <span style="margin-left:auto;font-size:12px;color:var(--ink-muted);">{{ dayTipOpen?'收起':'提示' }}</span>
             </div>
             <div v-if="dayTipOpen" class="day-tip-body">
-              <div class="tip-box" style="margin-top:4px;border-left-color:var(--gold);">💡 {{ currentDay.weather.tip }}</div>
+              <div class="tip-box" style="margin-top:4px;border-left-color:var(--gold);">{{ currentDay.weather.tip }}</div>
               <!-- 冲突检测 -->
               <div v-for="c in dayConflicts" :key="c.id" class="tip-box danger">
                 <b>⚠ {{ c.type }}</b>：{{ c.msg }}
@@ -267,21 +267,22 @@
                   </div>
                   <div class="act-body" v-if="a.location||a.transport||a.note||a.cost">
                     <div v-if="a.flight" class="tip-box sunset" style="margin:6px 0;padding:7px 10px;">
-                      <b>✈ {{ a.flight.airline }} {{ a.flight.flightNo }}</b><br>
+                      <b>{{ a.flight.airline }} {{ a.flight.flightNo }}</b><br>
                       <span style="font-size:11.5px;">{{ a.flight.from }} → {{ a.flight.to }} · 行李：{{ a.flight.baggage }}</span>
                     </div>
-                    <div v-if="a.location">📍 {{ a.location }}</div>
-                    <div v-if="a.transport">🚗 {{ a.transport }}</div>
-                    <div v-if="a.cost!=null">💰 {{ a.cost }} {{ a.currency||'CNY' }}<span v-if="a.currency==='CNY'"> ≈ {{ store.cnyToVnd(a.cost).toLocaleString() }} VND</span></div>
-                    <div v-if="a.note">📝 {{ a.note }}</div>
-                    <div v-if="a.link"><a :href="a.link" target="_blank">🔗 预约链接</a></div>
+                    <div v-if="a.location || a.transport" style="color:var(--ink-muted);">
+                      <span v-if="a.location">{{ a.location }}</span><span v-if="a.location && a.transport"> · </span><span v-if="a.transport">{{ a.transport }}</span>
+                    </div>
+                    <div v-if="a.cost!=null" style="font-weight:500;">{{ a.cost }} {{ a.currency||'CNY' }}<span v-if="a.currency==='CNY'" style="color:var(--ink-muted);font-weight:normal;"> ≈ {{ store.cnyToVnd(a.cost).toLocaleString() }} VND</span></div>
+                    <div v-if="a.note" style="color:var(--ink-soft);">{{ a.note }}</div>
+                    <div v-if="a.link"><a :href="a.link" target="_blank">预约链接 →</a></div>
                   </div>
                   <div class="act-actions">
-                    <button class="btn xs" @click="toggleActDone(a)">{{ a.status==='done'?'取消完成':'✓ 完成' }}</button>
-                    <button class="btn xs" @click="openActEditor(a)">✎ 编辑</button>
-                    <button class="btn xs" @click="copyAct(a)">⎘ 复制</button>
-                    <button class="btn xs" @click="openComments(a.id, a.title)">💬 {{ commentCount(a.id) }}</button>
-                    <button class="btn xs ghost" style="color:var(--danger);" @click="delAct(a)">🗑</button>
+                    <button class="btn xs" @click="toggleActDone(a)">{{ a.status==='done'?'撤销':'完成' }}</button>
+                    <button class="btn xs" @click="openActEditor(a)">编辑</button>
+                    <button class="btn xs" @click="copyAct(a)">复制</button>
+                    <button class="btn xs" @click="openComments(a.id, a.title)">{{ commentCount(a.id)>0 ? commentCount(a.id)+'条评论' : '评论' }}</button>
+                    <button class="btn xs ghost" style="color:var(--danger);" @click="delAct(a)">删除</button>
                   </div>
                 </div>
               </div>
@@ -421,7 +422,7 @@
                     <span v-if="h.booked" class="badge gold" style="margin-left:4px;">已订</span>
                   </div>
                   <div v-if="h.review" class="list-item-sub">{{ h.review }}</div>
-                  <div class="list-item-sub" v-if="h.cancel||h.checkIn">⏰ 入住{{ h.checkIn||'14:00' }} / 退房{{ h.checkOut||'12:00' }} · 取消：{{ h.cancel }}</div>
+                  <div class="list-item-sub" v-if="h.cancel||h.checkIn">入住{{ h.checkIn||'14:00' }} / 退房{{ h.checkOut||'12:00' }} · 取消：{{ h.cancel }}</div>
                   <div class="rating-stars" v-if="h.rating">{{ ratingStars(h.rating) }}</div>
                 </div>
               </div>
@@ -444,7 +445,7 @@
                   <div class="list-item-sub">{{ r.cuisine }} · {{ r.meal }} · 人均 {{ r.price }} {{ r.currency||'CNY' }}<span v-if="r.reservation==='建议预约'" class="badge gold" style="margin-left:4px;">建议预约</span></div>
                   <div class="list-item-sub" v-if="r.mustOrder">必点：{{ r.mustOrder }}</div>
                   <div class="list-item-sub" v-if="r.hours">营业：{{ r.hours }}</div>
-                  <div class="list-item-sub" v-if="r.reason">💡 {{ r.reason }}</div>
+                  <div class="list-item-sub" v-if="r.reason">{{ r.reason }}</div>
                   <div class="rating-stars" v-if="r.rating">{{ ratingStars(r.rating) }}</div>
                 </div>
               </div>
@@ -471,9 +472,9 @@
                     最佳时段：{{ a.bestTime }} · 预计 {{ a.duration }}
                     <span v-if="a.ticket">· 门票 {{ a.ticket }} {{ a.currency||'CNY' }}</span>
                   </div>
-                  <div class="list-item-sub" v-if="a.photoTip">📷 拍照建议：{{ a.photoTip }}</div>
-                  <div class="list-item-sub" v-if="a.rainAlt">🌧 雨天替代：{{ a.rainAlt }}</div>
-                  <div class="list-item-sub" v-if="a.note">💡 {{ a.note }}</div>
+                  <div class="list-item-sub" v-if="a.photoTip">拍照：{{ a.photoTip }}</div>
+                  <div class="list-item-sub" v-if="a.rainAlt">雨天替代：{{ a.rainAlt }}</div>
+                  <div class="list-item-sub" v-if="a.note">{{ a.note }}</div>
                   <div class="rating-stars" v-if="a.rating">{{ ratingStars(a.rating) }}</div>
                 </div>
               </div>
@@ -520,10 +521,11 @@
             <table class="tbl">
               <thead><tr><th>路段</th><th>推荐方案</th><th>备选</th><th>建议预留</th><th>风险</th></tr></thead>
               <tbody>
-                <tr><td><b>上海→胡志明</b><br>9/30</td><td>直飞 ~4.5h（东航/南航）</td><td>经香港/广州转机（更便宜 +2~3h）</td><td>提前 3h 到 PVG</td><td>国庆旺季票价高、班次紧</td></tr>
-                <tr><td><b>胡志明→富国岛</b><br>10/2</td><td>廉航 ~1h（越捷/VJ）</td><td>越南航空含行李</td><td>1.5h 到机场</td><td>廉航行李额度易超</td></tr>
-                <tr><td><b>富国岛→大叻</b><br>10/5</td><td>经胡志明中转（PQC→SGN→DLI）</td><td>无直飞；或飞胡志明转卧铺大巴</td><td>中转 ≥2.5h</td><td>非联程需重新办登机</td></tr>
-                <tr><td><b>大叻→胡志明→上海</b><br>10/9</td><td>上午飞胡志明，下午飞上海</td><td>经香港/广州/昆明转机</td><td>中转 ≥3h</td><td>国庆返程紧俏</td></tr>
+                <tr><td><b>上海→胡志明</b><br>9/30</td><td>✅ HO1327 直飞 4h15min（吉祥）</td><td>经香港/广州转机（更便宜 +2~3h）</td><td>提前 3h 到 PVG</td><td>红眼抵达凌晨，需订当晚酒店</td></tr>
+                <tr><td><b>胡志明→大叻</b><br>10/2</td><td>廉航 ~50min（越捷/越南航空）</td><td>卧铺大巴 ~7h（便宜但山路累）</td><td>联庆机场→市区 40min</td><td>山区机场能见度低易延误</td></tr>
+                <tr><td><b>大叻→富国岛</b><br>10/6</td><td>经胡志明中转（DLI→SGN→PQC）</td><td>无直飞；买联程票行李直挂</td><td>中转 ≥2.5h，全天移动</td><td>非联程需重新办登机</td></tr>
+                <tr><td><b>富国岛→胡志明</b><br>10/8</td><td>廉航 ~1h（越捷/VJ）</td><td>越南航空含行李</td><td>选傍晚班次</td><td>廉航行李额度易超</td></tr>
+                <tr><td><b>胡志明→上海</b><br>10/9</td><td>✅ VJ3900 红眼 ~4h（越捷）</td><td>经香港/广州/昆明转机</td><td>提前 3~4h 到机场</td><td>抵达上海凌晨</td></tr>
               </tbody>
             </table>
           </div>
@@ -541,13 +543,13 @@
                 </div>
                 <div class="list-item-sub" v-if="t.date">{{ t.date }} · {{ t.platform }}</div>
                 <div class="list-item-sub" v-if="t.confirmNo">确认号：<code>{{ t.confirmNo }}</code></div>
-                <div class="list-item-sub" v-if="t.amount!=null">💰 {{ t.amount }} {{ t.currency||'CNY' }}<span v-if="t.currency==='CNY'"> ≈ {{ store.cnyToVnd(t.amount).toLocaleString() }} VND</span></div>
-                <div class="list-item-sub" v-if="t.baggage">🧳 {{ t.baggage }}</div>
-                <div class="list-item-sub" v-if="t.deadline">⏰ 截止：{{ t.deadline }}</div>
-                <div class="list-item-sub" v-if="t.cancelRule">取消规则：{{ t.cancelRule }}</div>
-                <div class="list-item-sub" v-if="t.voucherLink"><a :href="t.voucherLink" target="_blank">🔗 电子凭证</a></div>
-                <div class="tip-box sunset" style="margin-top:6px;" v-if="t.recommendation"><b>推荐：</b>{{ t.recommendation }}</div>
-                <div class="tip-box danger" style="margin-top:4px;" v-if="t.risk"><b>⚠ 风险：</b>{{ t.risk }}</div>
+                <div class="list-item-sub" v-if="t.amount!=null"><b>{{ t.amount }} {{ t.currency||'CNY' }}</b><span v-if="t.currency==='CNY'" style="color:var(--ink-muted);"> ≈ {{ store.cnyToVnd(t.amount).toLocaleString() }} VND</span></div>
+                <div class="list-item-sub" v-if="t.baggage">行李：{{ t.baggage }}</div>
+                <div class="list-item-sub" v-if="t.deadline" style="color:var(--sunset);">截止：{{ t.deadline }}</div>
+                <div class="list-item-sub" v-if="t.cancelRule">取消：{{ t.cancelRule }}</div>
+                <div class="list-item-sub" v-if="t.voucherLink"><a :href="t.voucherLink" target="_blank">电子凭证 →</a></div>
+                <div class="tip-box sunset" style="margin-top:6px;" v-if="t.recommendation">{{ t.recommendation }}</div>
+                <div class="tip-box danger" style="margin-top:4px;" v-if="t.risk">{{ t.risk }}</div>
               </div>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">

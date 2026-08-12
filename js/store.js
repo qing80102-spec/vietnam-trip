@@ -345,6 +345,10 @@
         Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; });
         persist(state);
         notify(state);
+        // 立即推送到云端（强制、无防抖、抑制回拉），覆盖云端旧数据
+        if (window.TripSync && TripSync.status()) {
+          TripSync.push(state, true);
+        }
       },
 
       clearAll: function () {

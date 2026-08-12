@@ -10,6 +10,7 @@ createApp({
     const store = TripStore.create(TripSeed);
     const state = store.state;
     const meta = state.meta;
+    window.__store = store;  // 暴露到全局，便于调试和强制操作
 
     // 让 Vue 能感知 store 变化：用一个响应式 tick
     const tick = ref(0);
@@ -832,6 +833,13 @@ createApp({
       if (syncConfigured.value) {
         store.connectRemote(function (remoteState) {
           // 收到远端更新 → 合并到本地（Vue 会自动重渲染）
+          // 但如果本地比云端新（刚 reset/编辑），跳过这次远端回拉
+          var localUpdated = state.meta && state.meta.lastSavedAt;
+          var remoteUpdated = remoteState.meta && remoteState.meta.lastSavedAt;
+          if (localUpdated && remoteUpdated && localUpdated > remoteUpdated) {
+            console.info("[sync] 本地更新，跳过远端回拉");
+            return;
+          }
           store.mergeRemote(remoteState);
           recompute();
         }).then(function (ok) {
