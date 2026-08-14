@@ -108,10 +108,34 @@
     .hint b{color:var(--ink-soft)}
 
     @media (max-width:600px){
-      body{padding:12px}
+      body{padding:10px}
+      /* 顶栏紧凑：小标题、隐藏副标题 */
+      .top{gap:6px;margin-bottom:12px}
+      .top h1{font-size:1.05rem}
+      .top .sub{display:none}
+      .save-pill{font-size:11px}
+      .user-chip{padding:3px 8px;font-size:11px}
+      /* 提示精简 */
+      .hint{font-size:11px;padding:8px 10px;line-height:1.5}
+      /* 根节点缩小 */
+      .root > .node-row{padding:10px 12px}
+      .root > .node-row > .node-label{font-size:1rem}
+      .root > .node-row > .node-icon{font-size:18px}
+      /* 日期行：允许换行，预览挪到第二行 */
+      .day-head{padding:9px 10px;gap:5px;flex-wrap:wrap}
+      .day-date{font-size:11px}
+      .day-node .node-label{font-size:13px;line-height:20px;flex:1 1 130px}
+      .node-preview{flex-basis:100%;text-align:left;font-size:11px;order:9;padding:2px 0 0 26px}
+      .node-icon{font-size:14px;width:18px;line-height:20px}
+      .day-toggle{width:16px;line-height:20px}
+      .add-btn{padding:0 6px;line-height:20px}
+      /* 活动行：触控友好 */
+      .node-label{font-size:13px;line-height:22px}
+      .node-actions{opacity:1}  /* 手机无悬停，操作按钮常显 */
+      .node-act{padding:5px 9px;font-size:15px}  /* 加大触控区域 */
       .node-meta{display:none}
-      .node-actions{opacity:.6}
-      .children{margin-left:10px;padding-left:8px}
+      /* 子节点缩进减小 */
+      .children{margin-left:8px;padding-left:6px}
     }
   </style>
 </head>
